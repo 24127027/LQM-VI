@@ -228,3 +228,8 @@ __marimo__/
 .env.*
 !.env.example
 
+
+# Local LQM-VI data and reports
+/data/
+/reports/
+

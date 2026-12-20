@@ -1,101 +1,98 @@
-# LQM-VI — Automated source dataset pipeline
+# LQM-VI
 
-Pipeline độc lập, không cần dữ liệu cũ hoặc duyệt mẫu thủ công. Mục tiêu: chọn câu nguồn tiếng Anh cho nghiên cứu đánh giá metric dịch Anh–Việt; không chạy dịch, không tạo nhãn lỗi LQM, không tạo reference tiếng Việt.
+Pipeline tự động xây dựng tập câu nguồn tiếng Anh để nghiên cứu đánh giá metric dịch máy Anh–Việt. CPU local thu thập và mô tả dữ liệu, Kaggle GPU kiểm tra chất lượng bằng GPT-OSS-120B, rồi CPU local lấy mẫu và cố định phiên bản.
 
-## 1. Nguồn và quy mô
+| Tập | Instructions | Dialogue | Tổng |
+|---|---:|---:|---:|
+| Natural Test | 80 | 80 | 160 |
+| Development | 5 | 5 | 10 |
+| Reserve | 20 | 20 | 40 |
 
-| Nguồn | Domain | Natural | Development | Reserve |
-|---|---|---:|---:|---:|
-| Wikibooks (các trang hướng dẫn) | instructions | 80 | 5 | 20 |
-| DialogSum (test + dev) | dialogue | 80 | 5 | 20 |
-| **Tổng** | | **160** | **10** | **40** |
+## 1. Cài môi trường và thu thập dữ liệu
 
-Wikibooks được thu thập mới qua MediaWiki API, lưu phiên bản trang và liên kết lịch sử để ghi công. DialogSum sử dụng dữ liệu chính thức tại commit `848cc8c05e0a04def79326539de827f1b28786a0` (test và dev; không dùng train mặc định). Với test chỉ lấy summary1 theo quy tắc cố định.
+Chạy từ thư mục gốc với uv và Python 3.12 hoặc 3.13. `uv sync` cài spaCy, mô hình tiếng Anh và wordfreq từ lockfile. Các script local chạy trên CPU.
 
-Context là **bản tóm tắt tiếng Anh bằng lời văn của người quan sát do con người viết**, giữ nguyên nội dung có sẵn. Đây là context hồi cứu, không phải context chỉ xảy ra trước lời thoại. LLM chỉ chấp nhận hoặc loại bỏ dữ liệu, không viết thêm, tóm tắt lại hay chỉnh sửa.
-
-Giấy phép: Wikibooks có metadata giấy phép mặc định của site và trang lưu trữ theo revision; DialogSum công bố CC BY-NC-SA 4.0, bản quyền các hội thoại thuộc những người tạo ra chúng. Điều kiện nội dung của bên thứ ba chưa được xác minh riêng bằng pipeline; mọi dữ liệu được tải/lưu cục bộ, không tự động commit các văn bản hoặc phát hành công khai. Xem [DialogSum](https://github.com/cylnlp/dialogsum) và [Wikibooks](https://en.wikibooks.org/).
-
-## 2. Chạy
-
-Python 3.10–3.12 và kết nối Internet. Cài thêm spaCy English model và các thư viện:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python -m spacy download en_core_web_sm
+```powershell
+uv sync
+uv run python scripts/collect.py
+uv run python scripts/prepare.py
 ```
 
-Chọn một LLM kiểm tra độc lập với các model dịch/metric được nghiên cứu. Dùng endpoint tương thích OpenAI Chat Completions (có thể chạy local); API key chỉ cần thiết nếu endpoint yêu cầu.
+- **Instructions.** Script lấy các trang thực hành bằng MediaWiki Action API, lưu wikitext gốc, ID trang, revision, URL và giấy phép CC BY-SA 4.0 theo chính sách của trang. Nguồn mặc định có sửa chữa trong nhà, xe đạp, làm vườn, chụp ảnh, thủ công, hoạt động ngoài trời, trò chơi và nấu ăn. Nguồn nấu ăn mặc định giới hạn ở 60 trang để Natural còn chỗ cho các hướng dẫn khác. Phần nguyên liệu, điều hướng và tiêu đề được bỏ khi trích câu. [MediaWiki Parse API](https://www.mediawiki.org/wiki/API:Parse) · [Chính sách bản quyền Wikibooks](https://en.wikibooks.org/wiki/Wikibooks:Copyrights)
+- **Dialogue.** Script lấy split test và dev của DialogSum từ commit cố định, mỗi split có 500 hội thoại. Với test, script dùng bản tóm tắt đầu tiên theo thứ tự `summary1`, `summary2`, `summary3` đáp ứng bộ lọc CPU. Với dev, script dùng trường `summary`. Context được giữ nguyên văn, kèm tên trường, ID và split gốc. Hội thoại đầy đủ được giữ để đối chiếu. DialogSum công bố dataset dưới CC BY-NC-SA 4.0 và ghi nhận quyền tác giả của người tạo hội thoại. [Repo DialogSum](https://github.com/cylnlp/dialogsum) · [Bài báo DialogSum](https://aclanthology.org/2021.findings-acl.449/)
+- Wikibooks có cache ở `data/raw/wiki_api/`. Chạy lại lệnh với cùng tham số để dùng lại các phản hồi đã tải. Có thể đặt `LQM_WIKI_USER_AGENT` thành chuỗi mô tả dự án kèm thông tin liên hệ theo hướng dẫn Wikimedia. [Quy tắc dùng API Wikimedia](https://www.mediawiki.org/wiki/API:Etiquette)
 
-```bash
-export LLM_BASE_URL="https://YOUR-ENDPOINT/v1"
-export LLM_MODEL="YOUR-JUDGE-MODEL"
-export LLM_API_KEY="YOUR-KEY"
-export WIKIBOOKS_USER_AGENT="LQM-VI-research/1.0 (contact: YOUR_EMAIL)"
+Có thể chạy thử với thư mục riêng trước khi thu thập toàn bộ.
 
-python -m pipeline run --root data/run01
+```powershell
+uv run python scripts/collect.py --data-dir data/smoke --reports-dir reports/smoke --document-limit 12 --wiki-topics cycling home_repair gardening --wiki-per-book 8
+uv run python scripts/prepare.py --data-dir data/smoke --reports-dir reports/smoke
 ```
 
-Windows PowerShell sử dụng `$env:LLM_BASE_URL = "..." ` và tương tự cho các biến còn lại. `.env.example` là mẫu cấu hình, không tự nạp vào môi trường. Không commit key. Có thể đặt `LLM_JSON_MODE=1` nếu API hỗ trợ response_format json_object; mặc định không gửi tham số này.
+Dùng `--help` để xem seed, giới hạn thu thập, nhóm Wikibooks, split DialogSum và các ngưỡng CPU. Nếu muốn mở rộng nguồn Dialogue, có thể thêm `train` qua `--dialogue-splits test dev train` trước khi chuẩn bị lại pool.
 
-Chạy từng stage nếu muốn tải trước, tránh mất tiến độ:
+## 2. Chuẩn bị và tải pool lên Kaggle
 
-```bash
-python -m pipeline collect --root data/run01
-python -m pipeline prepare --root data/run01
-python -m pipeline build --root data/run01
-python -m pipeline verify --root data/run01
+`prepare.py` kiểm tra ngôn ngữ trên văn bản đủ dài, chuẩn hóa Unicode và khoảng trắng cho câu nguồn, rồi tách đoạn Wikibooks và các lượt DialogSum. Lượt có nhiều câu được xét ở cả cấp câu và cấp lượt. Các lượt thoại ngắn hợp lệ như “Sure.” vẫn có thể qua bộ lọc CPU. Script loại trùng theo chuỗi từ chuẩn hóa và gần trùng theo Jaccard của word trigram từ 0,8 trở lên cho câu có ít nhất 5 từ. Mặc định context tối đa 120 từ.
+
+Số từ được tính từ chuỗi chữ cái tiếng Anh và số viết bằng chữ số, gộp dấu nháy trong từ rút gọn, bỏ dấu câu. Các nhóm chính là 1–10, 11–25 và 26–80 từ. Báo cáo có thêm các nhóm 1–5, 6–15, 16–30, 31–50 và 51–80. Zipf lấy từ wordfreq theo từ mang nội dung và loại từ chức năng, định danh và số. Zipf phân vị 20 quyết định nhóm phổ biến (>4,5), trung bình (>3,5 đến 4,5) và ít phổ biến (≤3,5). Câu không có từ đủ điều kiện nhận `unscored`, vẫn có thể vào Development hoặc Reserve. Các nhãn cú pháp, thực thể, biểu thức số lượng và hiện tượng ngữ pháp lấy từ spaCy và quy tắc CPU. [spaCy English pipelines](https://spacy.io/models/en) · [wordfreq](https://github.com/rspeer/wordfreq)
+
+Tạo **Kaggle Dataset riêng tư** và tải đúng tám tệp trong `data/candidates/kaggle_dataset/` lên cùng cấp. Thư mục `data/smoke/` chỉ để chạy thử ở máy local. Giữ `data/raw/`, cache API và `reports/` ở máy local.
+
+| Tệp | Nội dung |
+|---|---|
+| `candidates.jsonl` | Toàn bộ pool theo thứ tự ưu tiên có seed. Mỗi dòng mở đầu bằng sample ID, document ID, domain và câu nguồn. |
+| `documents.jsonl` | Wikitext hoặc hội thoại gốc, một dòng mỗi tài liệu, liên kết qua `document_id`. |
+| `pool_manifest.json` | Cấu hình, nguồn, giấy phép, số lượng và checksum |
+| `o200k_base.tiktoken` | Từ vựng Harmony tải ở bước chuẩn bị local để notebook chạy offline. |
+| `pipeline.py`, `reporting.py`, `validation.py`, `kaggle_runner.py` | Mã dùng chung cho lấy mẫu, báo cáo và xác minh checkpoint. |
+
+Ví dụ, `INS-274338-B002-S01` là câu thứ nhất trong đoạn thứ hai của trang Wikibooks 274338. `DLG-TEST-000017-T003` là cả lượt nói thứ ba của hội thoại `test_17`, còn hậu tố `-S01` chỉ câu đầu trong lượt đó. ID gốc và revision vẫn có trong metadata. Gói dùng định dạng mới cần được upload lại nếu bạn đã gắn gói dùng ID dạng hash.
+
+## 3. Kiểm tra ứng viên trên Kaggle GPU
+
+1. Import [notebooks/01_data_validation.ipynb](notebooks/01_data_validation.ipynb), gắn gói ứng viên và chọn một GPU trong phiên competition. Cấu hình nghiên cứu dùng RTX PRO 6000 Blackwell 96 GB. Gắn Kaggle Dataset chứa tệp `data/kaggle_runtime/lqm-vllm-0.26.0-cp313-cu130.bundle` bằng **Add Input** và dán đường dẫn đầy đủ vào `RUNTIME_BUNDLE`. Cell chạy giải nén runtime vào `/tmp` ở lần đầu và dùng PyTorch 2.11.0+cu130 của ảnh Kaggle. Notebook hoạt động offline và không gọi trình cài gói. [Tài liệu Kaggle Notebooks](https://www.kaggle.com/docs/notebooks) · [vLLM 0.26.0](https://github.com/vllm-project/vllm/releases/tag/v0.26.0)
+2. Trong cell cấu hình, đặt `POOL_DIR` thành đường dẫn thư mục Kaggle Input chứa trực tiếp `pool_manifest.json`. Gắn model **danielhanchen/gpt-oss-120b**, biến thể Transformers Default phiên bản 1. `MODEL_PATH` mặc định trỏ tới `/kaggle/input/models/danielhanchen/gpt-oss-120b/transformers/default/1`. [Kaggle Model](https://www.kaggle.com/models/danielhanchen/gpt-oss-120b/Transformers/default/1)
+3. Đặt `MAX_BATCHES = 1` ở cell cấu hình để thử một batch, rồi chạy cell cuối. Đặt lại `None` và chạy tiếp từ cell cấu hình để hoàn thành.
+4. Giữ nguyên pool và cấu hình inference khi resume. Trong phiên mới, gắn output phiên trước như input và đặt `RESUME_DIR` vào thư mục chứa `validation_config.json` và `checkpoint/`. Notebook tự bỏ qua những ID đã có quyết định, kể cả quyết định loại. Cấu hình khác cần thư mục output hoặc phiên mới.
+
+Gói runtime nhắm đến Linux x86_64, Python 3.13 và PyTorch 2.11.0+cu130. Khi dùng gói này, notebook chọn Triton Attention và Marlin MXFP4 chạy ở chế độ eager trên một GPU. Gói ứng viên và model đã gắn có thể dùng lại. Nếu cần tự tải và dựng lại gói, chạy `powershell -File scripts/build_kaggle_runtime.ps1` trên máy local. Bước này tải bộ wheel Linux dung lượng lớn.
+
+Notebook chuẩn bị token Harmony và gọi `LLM.generate` theo batch bằng Python. JSON Schema được áp dụng cho kênh `final`, chỉ nội dung kênh này được kiểm tra và lưu. Các yêu cầu bắt buộc thiếu chắc chắn làm mẫu bị loại. Nhãn ngôn ngữ phụ có thể dùng `unknown`. Context của Dialogue phải liên quan, đủ thông tin, nhất quán với hội thoại, tự đứng độc lập và tránh chép hoặc diễn đạt lại toàn bộ câu nguồn. Bằng chứng của mẫu đạt phải là trích đoạn nguyên văn. JSON sai được thử lại có giới hạn, input quá dài được ghi nhận và giữ nguyên trong pool.
+
+Mặc định notebook đánh giá khoảng 400 Instructions và 500 Dialogue ban đầu rồi kiểm tra quota từ các tài liệu khác nhau. Nó ưu tiên ứng viên chưa xét có thể cải thiện số ô Natural đúng mục tiêu hoặc bù thiếu hụt. Nếu vẫn thiếu số lượng, nó xét hết pool của domain còn thiếu. GPU inference chạy trong phiên Kaggle, còn checkpoint và các quyết định được lưu ở `/kaggle/working/`.
+
+## 4. Tải quyết định và cố định dataset
+
+Tải bốn tệp sau từ Kaggle vào `data/validated/`.
+
+- `validated_candidates.jsonl` và `rejected_candidates.jsonl` chứa quyết định theo sample ID.
+- `validation_config.json` chứa cấu hình và hash của pool.
+- `validation_status.json` chứa trạng thái và tổng số quyết định.
+
+Giữ `checkpoint/` để tiếp tục inference khi cần. `validation_report.json` và `validation_report.md` là báo cáo trên Kaggle.
+
+```powershell
+uv run python scripts/sample.py
 ```
 
-Không cần thao tác chọn sample. `build` sử dụng LLM; cấu hình giới hạn 900 lần gọi logic (có thể có retry mạng), có thể thay đổi bằng `--max-judge-calls`. **Lệnh run/build có thể phát sinh chi phí API** tùy endpoint bạn chọn; dữ liệu nguồn được gửi đến endpoint đã cấu hình. Các quyết định hợp lệ được cache theo model, prompt, endpoint và nội dung. Nếu gián đoạn, chạy lại build trên cùng root để dùng cache; thông tin cấu hình khác phải khớp stage prepare. Nếu cần mở rộng danh sách nguồn, chỉnh config và sử dụng root mới.
+Natural dùng ma trận sau cho từng domain.
 
-## 3. Phương pháp tự động
+| Độ dài | Phổ biến | Trung bình | Ít phổ biến |
+|---|---:|---:|---:|
+| Ngắn | 7 | 10 | 7 |
+| Trung bình | 10 | 12 | 10 |
+| Dài | 7 | 10 | 7 |
 
-1. Tải bản gốc, lưu ID, link, revision, metadata giấy phép và nội dung gốc. Tách câu từ các block văn bản Wikibooks bằng spaCy; tách lượt thoại theo speaker tag DialogSum. Giữ lượt thoại hoàn chỉnh, không cắt mất nội dung.
-2. Lọc tiếng Anh bằng langdetect trên tài liệu, và câu dài; bỏ URL/email/markup, ngoài 1–80 từ, trùng tài liệu/câu và context ngoài 3–160 từ. Từ ngắn có nguy cơ nhận dạng sai được giữ cho LLM đánh giá.
-3. Tính đặc trưng: số từ (regex Unicode, không phải token của model), tần suất từ theo wordfreq tiếng Anh (Zipf của lemma nội dung, tránh PROPN/tên riêng/số; fallback từ alphabet khi cần), percentile 20, median và tỷ lệ hiếm; dependency depth, mệnh đề phụ, loại câu, thực thể, số và hiện tượng ngữ pháp. Lỗi nhận dạng ở POS/NER/syntax là sai số ước lượng.
-4. Lấy mẫu phân tầng bằng seed cố định 42, chủ yếu dựa vào hai trục sau, **dùng cùng ngưỡng cho hai domain**:
+Thuật toán ghép tối đa các ô mục tiêu với các tài liệu khác nhau. Nếu ô thiếu, nó ưu tiên nhóm gần theo hai trục và ghi toàn bộ điều chỉnh. Chủ đề, loại câu, cú pháp và các nhãn Dialogue hỗ trợ đa dạng trong thứ tự ưu tiên. Mỗi tài liệu xuất hiện tối đa một lần trong cả ba split. Script kiểm tra lại trùng lặp và gần trùng, đối chiếu quyết định và chỉ cố định khi đã đủ 210 mẫu và notebook đã hoàn tất.
 
-   | Độ dài | Phổ biến | Trung bình | Ít phổ biến |
-   |---|---:|---:|---:|
-   | 1–10 từ | 7 | 10 | 7 |
-   | 11–25 từ | 10 | 12 | 10 |
-   | 26–80 từ | 7 | 10 | 7 |
+Kết quả nằm ở `data/final/v1/` gồm `natural.jsonl`, `development.jsonl`, `reserve.jsonl` và `manifest.json`. Mỗi mẫu có `reference_vi: null`. Manifest có seed, cấu hình, nguồn, phiên bản model và prompt, SHA-256 từng tệp cùng SHA-256 tổng hợp trên JSON chuẩn hóa của bảng hash. Dùng `--version v2` để tạo phiên bản riêng. Báo cáo JSON và Markdown nằm trong `reports/`, gồm cả báo cáo thiếu hụt nếu tập chính thức chưa thể cố định.
 
-   Nhóm phổ biến xác định bằng Zipf p20 >4.5, trung bình >3.5 và <=4.5, hiếm <=3.5. Các ngưỡng và quota là tham số thiết kế, không phải phân bố quan sát hoặc thước đo độ khó. Ghi thêm band 1–5/6–15/16–30/31–50/51–80 từ trong báo cáo. Ưu tiên các topic, loại câu và cú pháp ít xuất hiện trong tập đã chọn; không ép cân bằng mọi đặc trưng. Nếu ô thiếu, tự chuyển sang ô gần nhất còn mẫu theo khoảng cách Manhattan; lưu từng lần điều chỉnh. Không nới điều kiện hợp lệ hoặc giả mạo mẫu để đạt số lượng.
-5. LLM kiểm tra dần ứng viên thay vì toàn bộ corpus. LLM đánh giá source tự nhiên, phù hợp domain, context độc lập, nhất quán, đủ thông tin, có liên quan và không trực tiếp chép/paraphrase target; gắn nhãn văn phong, quan hệ, hiện tượng ngôn ngữ, phụ thuộc context. Kiểm tra evidence từ context bằng trích đoạn nguyên văn. Context ít ảnh hưởng vẫn có thể được nhận làm đối chứng nếu liên quan. Mẫu bị reject/uncertain bị loại; không phân xử thủ công. Không truyền bản dịch, reference hoặc metric cho LLM.
-6. Một sample tối đa trên một tài liệu trong toàn bộ các split. Chặn trùng target và gần trùng bằng normalized word trigrams (Jaccard >=0.8, chỉ dùng cho câu >=5 từ). Kiểm tra lại số lượng, điều kiện context, tính duy nhất. Development và reserve không trùng Natural. Bảo đảm nhóm theo document ID; không tuyên bố loại bỏ hoàn toàn trùng ngữ nghĩa.
-7. Nếu bất kỳ split nào không đủ mẫu hợp lệ, lưu báo cáo thiếu hụt và dừng, không xuất tập chính thức. Lỗi API/JSON cũng không được coi là pass. Sau khi đủ, đóng băng bộ dữ liệu và hash SHA-256; không ghi đè lần chạy đã cố định.
+## 5. Kiểm thử local
 
-## 4. Kết quả
-
-```
-data/run01/
-  raw/documents.jsonl              # ảnh chụp văn bản nguồn
-  cache/                         # download/API cache
-  intermediate/candidates.jsonl  # nhiều ứng viên, không phải benchmark
-  intermediate/prepare.json      # thống kê lọc và phân bố trước lựa chọn
-  intermediate/judge_decisions.jsonl
-  report.json                    # số mẫu, phân bố thực tế, điều chỉnh quota,
-                                 # thiếu hụt, lý do loại, chi phí tính theo lượt gọi
-  final/
-    natural.jsonl                # 160 nguồn
-    development.jsonl            # 10 nguồn
-    reserve.jsonl                 # 40 nguồn
-    manifest.json                 # config, model judge, version, SHA-256
+```powershell
+uv run python -m unittest discover -s tests -v
+uv run --with openai-harmony==0.0.8 python -m unittest discover -s tests -v
 ```
 
-Mỗi sample có `sample_id`, `domain`, `split`, `source_en`, `context_en`, `context_type`, `speaker`, `unit_id`, `document_id`, `provenance`, `features`, `judge`, `reference_vi` (null). Cơ sở dữ liệu survey/notebook dịch sau này nên liên kết qua sample_id. 160 nguồn natural cho 480 bản dịch S0 (3 model) và thêm 80 bản dịch S1 (Qwen trên Dialogue), tổng 560 bản dịch. Người đánh giá ngoài vẫn là chuẩn thực nghiệm, mỗi bản dịch 3 người; pipeline không thay thế bước này. Nếu sử dụng metric cần reference, sẽ cần reference độc lập hoặc một corpus song ngữ tham chiếu hợp lệ; không dùng bản dịch LLM dưới tên reference của con người.
-
-Mọi báo cáo phản ánh quy mô thực tế, không yêu cầu người dùng sửa nhãn hoặc chọn câu. Không tuyên bố đảm bảo chất lượng tuyệt đối: bộ lọc LLM có thể sai, tóm tắt hồi cứu có thể tiết lộ thông tin và nguồn công khai có thể trùng dữ liệu huấn luyện chưa biết. Nội dung đánh giá và phân phối chịu ảnh hưởng của nguồn và quy tắc chọn. Không đánh đồng 80 Dialogue này với toàn bộ tiếng Việt hoặc hội thoại thực tế.
-
-## 5. Kiểm thử
-
-```bash
-python -m unittest discover -s tests -v
-python -m pipeline --help
-```
-
-Fixture tổng hợp chỉ dùng cho unit tests, không có đường chạy fake judge trong CLI xây benchmark. Khi chưa chạy endpoint thật và tải dữ liệu thành công, không có số liệu hay dataset đã được xác nhận.
+Lệnh thứ hai chạy thêm kiểm thử bộ phân tích token Harmony thật trên CPU với engine giả lập. Các test dùng fixture cô lập để kiểm tra hợp đồng schema, resume, điều chỉnh quota, thiếu mẫu, trùng lặp, hash và bảo vệ phiên bản cố định. Chạy thử CPU với Wikibooks và DialogSum thực kiểm tra đường thu thập và đóng gói. Việc nạp checkpoint 120B và chạy inference thực cần được xác nhận bằng batch đầu trên GPU.
