@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Generated research datasets, downloads and API outputs (not committed)
+/data/
+.env
+.env.*
+!.env.example
+
