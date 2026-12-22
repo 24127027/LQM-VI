@@ -96,3 +96,82 @@ uv run --with openai-harmony==0.0.8 python -m unittest discover -s tests -v
 ```
 
 Lệnh thứ hai chạy thêm kiểm thử bộ phân tích token Harmony thật trên CPU với engine giả lập. Các test dùng fixture cô lập để kiểm tra hợp đồng schema, resume, điều chỉnh quota, thiếu mẫu, trùng lặp, hash và bảo vệ phiên bản cố định. Chạy thử CPU với Wikibooks và DialogSum thực kiểm tra đường thu thập và đóng gói. Việc nạp checkpoint 120B và chạy inference thực cần được xác nhận bằng batch đầu trên GPU.
+
+## 6. Website đánh giá bản dịch
+
+Website Gradio nằm trong [web/](web). Hai lệnh import và export dữ liệu nằm trong [scripts/](scripts). Hai nhóm người đánh giá sử dụng cùng giao diện. Mỗi mã truy cập đại diện cho một người. Mỗi bản dịch có tối đa ba lượt lưu từ ba mã khác nhau. Khi cả ba lượt đã hoàn thành, bản dịch sẽ biến mất khỏi danh sách khả dụng ở lần cập nhật tiếp theo. Các bản dịch khác model hoặc điều kiện có ID và bộ đếm riêng.
+
+| File | Vai trò |
+|---|---|
+| app.py | Ghép giao diện và router, rồi khởi động Gradio. |
+| frontend.py | Khai báo các thành phần giao diện và cách hiển thị kết quả. |
+| router.py | Nối các sự kiện Gradio như chọn vùng và Save với các hàm service. |
+| service.py | Điều hướng, quản lý bản nháp, kiểm tra lượt chấm và quyết định lưu. |
+| db.py | Kết nối PostgreSQL, khai báo bảng, chạy SQL và mở giao dịch. |
+| annotation.py, taxonomy.json | Kiểm tra vùng chọn và nhãn dựa trên bộ tiêu chí. |
+
+Khi người chấm bấm **Save**, router gọi service. Service mở giao dịch qua db, kiểm tra dữ liệu và số lượt, sau đó yêu cầu db ghi kết quả. Router trả trạng thái mới để giao diện hiển thị.
+
+### Chạy local
+
+Tạo một database PostgreSQL trống. Từ thư mục gốc, đặt URL kết nối qua môi trường và cài nhóm phụ thuộc web.
+
+	uv sync --locked --extra web
+	$env:PYTHONUTF8 = "1"
+	$env:DATABASE_URL = "<URL kết nối PostgreSQL>"
+	uv run --locked --extra web python -m web.db init
+	uv run --locked --extra web python -m scripts.import_data
+	uv run --locked --extra web python -m web.db create-evaluator internal
+	uv run --locked --extra web python -m web.db create-evaluator external
+	uv run --locked --extra web python -m web.app
+
+Mở [website local](http://127.0.0.1:7860). Mỗi lần chạy lệnh tạo người đánh giá sẽ in một mã truy cập mới. Giữ mã để dùng lại cho cùng người. PostgreSQL lưu mã băm, còn các lượt đã lưu được liên kết với ID người đánh giá.
+
+### Import dữ liệu
+
+Lệnh mặc định nhập Natural và đọc ba thư mục sau theo cùng split.
+
+| Tệp | Trường sử dụng |
+|---|---|
+| data/dataset/natural.jsonl | id, source, context |
+| data/reference/natural.jsonl | id và source là bản tham chiếu tiếng Việt, nếu có |
+| data/translation/natural.jsonl | id dạng sample_id:model:condition, hypothesis |
+
+Context hiển thị lấy từ câu nguồn, nên giống nhau giữa các bản dịch của cùng một mẫu. Các mã model như M01 được gán ngẫu nhiên khi model được nhập lần đầu và giữ ổn định trong database đó. Hậu tố ngắn sau mã mẫu giúp phân biệt các bản dịch cùng mẫu trong một model.
+
+Dùng lệnh sau nếu nghiên cứu cần bổ sung cả hai split. Có thể dùng lại cờ --translation-dir nhiều lần để nhập từ các thư mục output khác nhau trong cùng lần chạy.
+
+	uv run --locked --extra web python -m scripts.import_data --split natural --split reserve
+
+Import lại cùng dữ liệu sẽ bỏ qua những bản dịch đã có. Nếu bản dịch đã nhập bị thay đổi hoặc một model mới dùng câu nguồn, context hay tham chiếu khác cho cùng sample ID và split, toàn bộ lần import sẽ dừng.
+
+### Ghi nhãn và lưu
+
+- Bôi đen vùng trên bản dịch hoặc trên câu nguồn đối với lỗi bỏ sót. Nút **Chọn toàn câu** đánh dấu toàn bộ bản dịch. Vị trí được tính từ 0 theo Unicode code point, gồm ký tự đầu và không gồm ký tự ở vị trí kết thúc.
+- Gradio dùng trạng thái disabled cho Textbox chỉ đọc, và Chrome trả sai vị trí khi bôi đen trong trạng thái đó. Website đặt thuộc tính readonly cho hai ô cần bôi đen. Các sự kiện chọn vùng và kiểm tra lỗi vẫn dùng Textbox.select() và Python.
+- Chọn Category → Error Type → Subcategory nếu có → Severity. Có thể thêm, sửa hoặc xóa nhiều lỗi trước khi lưu. Chọn **Có lỗi**, **Không có lỗi** hoặc **Không chắc chắn** rồi bấm **Save**. Bấm **Skip** để chuyển mẫu mà không tăng lượt.
+- Bản nháp theo từng bản dịch được giữ trong phiên hiện tại. Sau khi đóng hoặc tải lại trang, dùng cùng mã để tiếp tục từ các lượt đã bấm **Save**. Nội dung chưa lưu chỉ tồn tại trong phiên.
+- [Taxonomy](web/taxonomy.json) dùng 27 mã từ tài liệu tinh giản LQM-VI cùng Other/Unmapped và Uncertain. Các cấp Category, Error Type và Subcategory theo Table A.1. Phiên bản ghi vào kết quả là bản nháp của bộ tiêu chí, do tài liệu vẫn yêu cầu pilot và chưa kèm tệp annotation-spec-v0.1 được dẫn chiếu. [Bài báo LQM, Table A.1 và Figure D.1](https://aclanthology.org/2026.findings-acl.2012/)
+
+### Cấu hình Render
+
+Tạo PostgreSQL và một **Web Service** dùng runtime Python. Đặt DATABASE_URL thành URL nội bộ của PostgreSQL cùng vùng và chọn Python 3.12 hoặc 3.13. Để thư mục gốc dịch vụ ở root của repo.
+
+| Thiết lập | Giá trị |
+|---|---|
+| Build Command | uv sync --locked --extra web |
+| Start Command | uv run --locked --extra web python -m web.app |
+
+Ứng dụng tự tạo bảng nếu chưa có và lắng nghe trên 0.0.0.0 theo PORT Render cấp. Để nhập dữ liệu local và tạo mã, chạy các lệnh quản lý trên máy local với URL PostgreSQL bên ngoài do Render cung cấp. Các tệp dưới data/ vốn nằm ngoài Git. [Hướng dẫn triển khai Render](https://render.com/docs/your-first-deploy)
+
+### Xuất kết quả và kiểm thử
+
+Tạo thư mục reports/ nếu chưa có rồi xuất sang một tệp mới.
+
+	uv run --locked --extra web python -m scripts.export_data reports/evaluations.jsonl
+
+Mỗi dòng JSONL chứa một lượt đánh giá gốc, ID người đánh giá, nhóm, sample ID, translation ID, model, điều kiện, danh sách lỗi, số giây chấm, phiên bản taxonomy và thời điểm lưu. Dùng tệp này cho notebook phân tích.
+
+	uv run --locked --extra web python -m unittest discover -s tests -v
+
+Để chạy thêm kiểm thử giao dịch thật, đặt LQM_TEST_DATABASE_URL tới một database PostgreSQL dành cho kiểm thử. Các test tự tạo và dọn schema riêng trong database đó.
