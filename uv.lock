@@ -397,19 +397,16 @@ wheels = [
 name = "lqm-vi"
 version = "0.1.0"
 source = { virtual = "." }
-
-[package.optional-dependencies]
-web = [
+dependencies = [
     { name = "gradio" },
     { name = "psycopg", extra = ["binary"] },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "gradio", marker = "extra == 'web'", specifier = ">=6,<7" },
-    { name = "psycopg", extras = ["binary"], marker = "extra == 'web'", specifier = ">=3.2,<4" },
+    { name = "gradio", specifier = ">=6,<7" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
 ]
-provides-extras = ["web"]
 
 [[package]]
 name = "markdown-it-py"
