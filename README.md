@@ -17,7 +17,7 @@ Notebook [kiểm tra ứng viên](notebooks/01_data_validation.ipynb) lưu quy t
 
 Website dùng Gradio và PostgreSQL. Người đánh giá nhập tên hoặc biệt danh để bắt đầu. Dùng lại cùng tên sau khi tải lại trang để tiếp tục từ những lượt đã lưu. Tên được giữ nguyên sau khi bỏ khoảng trắng ở hai đầu, nên chữ hoa và chữ thường được phân biệt.
 
-Website chọn ngẫu nhiên trên toàn bộ bản dịch đã nhập. Mỗi bản dịch nhận tối đa ba lượt từ ba evaluator khác nhau. **Tiếp theo** bỏ bản nháp và chuyển mẫu. **Lưu đánh giá** ghi kết quả rồi chuyển mẫu. Nếu bản dịch vừa đủ lượt khi người dùng bấm lưu, website báo và tự chuyển mẫu. Khi chỉ còn bản dịch đang xem, **Tiếp theo** có thể chọn lại bản dịch đó.
+Website chọn ngẫu nhiên trên toàn bộ bản dịch đã nhập. Mỗi bản dịch nhận tối đa ba lượt từ ba evaluator khác nhau. **Bỏ qua** bỏ bản nháp và chuyển mẫu. **Lưu đánh giá** ghi kết quả rồi chuyển mẫu. Nếu bản dịch vừa đủ lượt khi người dùng bấm lưu, website báo và tự chuyển mẫu. Khi chỉ còn bản dịch đang xem, **Bỏ qua** có thể chọn lại bản dịch đó.
 
 | Tệp | Vai trò |
 |---|---|
@@ -81,6 +81,8 @@ Có thể lặp `--translation-dir` để nhập nhiều thư mục trong một 
 ### Ghi nhãn và xuất kết quả
 
 Mở **Hướng dẫn đánh giá** ở đầu trang để xem quy trình, mức độ lỗi, định nghĩa và ví dụ từ [taxonomy](web/taxonomy.json) và [tài liệu nghiên cứu, mục 5.5](docs/data%20va%20thiet%20ke%20thuc%20nghiem.md#55-thiết-kế-công-cụ-đánh-giá). Bôi đen trên bản dịch hoặc trên câu nguồn nếu đánh dấu lỗi bỏ sót. Vị trí lưu theo Unicode code point, bắt đầu từ 0 và loại trừ vị trí kết thúc. Lỗi đã lưu từ phiên bản cũ vẫn giữ phạm vi gốc.
+
+Khi lưu, có ít nhất một nhãn lỗi xác định sẽ cho kết quả **Có lỗi**. Danh sách chỉ có nhãn UNCERTAIN cho kết quả **Không chắc chắn**. Nếu danh sách trống, đánh dấu ô **Không có lỗi** trước khi lưu.
 
 Mỗi dòng xuất chứa một đánh giá độc lập với ID evaluator, ID và văn bản bản dịch, model, điều kiện, trạng thái, danh sách lỗi và vùng chọn, số giây đánh giá, phiên bản taxonomy và thời điểm lưu. Tệp đích phải chưa tồn tại.
 

@@ -58,6 +58,16 @@ class AnnotationTests(unittest.TestCase):
                 service.start(" \t\n ")
             find_evaluator.assert_not_called()
 
+    def test_incomplete_or_conflicting_review_is_not_saved(self):
+        state = service.Session(evaluator_id=1)
+        with patch.object(db, "save_evaluation") as save:
+            with self.assertRaisesRegex(ValueError, "Hãy chọn Không có lỗi"):
+                service.save_current(state, no_errors=False)
+            state.errors.append({"code": "UNCERTAIN"})
+            with self.assertRaisesRegex(ValueError, "Bỏ chọn Không có lỗi"):
+                service.save_current(state, no_errors=True)
+            save.assert_not_called()
+
     def test_add_and_remove_multiple_errors(self):
         row = {"source": "It rains every day.", "translation": "Trời mưa"}
         state = service.Session(evaluator_id=1, row=row)
@@ -141,7 +151,7 @@ class PostgresTests(unittest.TestCase):
         self.assertEqual(db.read_evaluations(), [])
 
         second = state.row
-        _, notice = service.save_current(state, "no_errors")
+        _, notice = service.save_current(state, no_errors=True)
         self.assertEqual(notice, "Đã lưu đánh giá.")
         self.assertEqual(state.row, first)
         service.advance(state)
@@ -150,9 +160,14 @@ class PostgresTests(unittest.TestCase):
             "đã đánh giá",
             db.save_evaluation(state.evaluator_id, second["id"], "no_errors", [], 1),
         )
-        _, notice = service.save_current(state, "uncertain")
+        service.select_span(state, first["translation"], "target", (0, 3), "Mưa")
+        service.add_error(state, "SPECIAL", "UNCERTAIN", None, "Minor", "")
+        _, notice = service.save_current(state, no_errors=False)
         self.assertIsNone(state.row)
         self.assertIn("không còn bản dịch", notice)
+        self.assertEqual(
+            [row["status"] for row in db.read_evaluations()], ["no_errors", "uncertain"]
+        )
 
     def test_concurrent_saves_keep_three_independent_evaluations(self):
         fields = ("dialogue", "It rains.", None, None, "Mưa.")
@@ -165,7 +180,7 @@ class PostgresTests(unittest.TestCase):
 
         def save(state):
             barrier.wait(timeout=10)
-            return service.save_current(state, "no_errors")[1]
+            return service.save_current(state, no_errors=True)[1]
 
         with ThreadPoolExecutor(max_workers=len(states)) as pool:
             notices = list(pool.map(save, states))
@@ -211,12 +226,15 @@ class PostgresTests(unittest.TestCase):
             service.add_error(
                 state, "SEM", "propositional-semantics", "SEM11", "Major", ""
             )
+            service.select_span(state, "Mưa.", "target", (0, 3), "Mưa")
+            service.add_error(state, "SPECIAL", "UNCERTAIN", None, "Minor", "")
             errors = state.errors.copy()
-            service.save_current(state, "has_errors")
+            service.save_current(state, no_errors=False)
             output = root / "reviews.jsonl"
             self.assertEqual(export_evaluations(output), 1)
             row = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(row["errors"], errors)
+            self.assertEqual(row["status"], "has_errors")
             self.assertEqual(row["condition"], "S1")
             self.assertEqual(row["evaluator_id"], state.evaluator_id)
             self.assertEqual(row["taxonomy_version"], TAXONOMY["version"])

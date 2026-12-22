@@ -7,11 +7,7 @@ TAXONOMY = json.loads(
 )
 CATEGORIES = {category["code"]: category for category in TAXONOMY["categories"]}
 SEVERITIES = TAXONOMY["severities"]
-STATUS = [
-    ("Có lỗi", "has_errors"),
-    ("Không có lỗi", "no_errors"),
-    ("Không chắc chắn", "uncertain"),
-]
+STATUSES = {"has_errors", "no_errors", "uncertain"}
 SCOPES = {"source": "Câu nguồn", "target": "Bản dịch"}
 
 
@@ -93,7 +89,7 @@ def validate_error(error, row):
 
 
 def validate_evaluation(status, errors, row):
-    if status not in {value for _, value in STATUS}:
+    if status not in STATUSES:
         raise ValueError("Hãy chọn trạng thái đánh giá.")
     if status == "has_errors" and not any(
         error["code"] != "UNCERTAIN" for error in errors

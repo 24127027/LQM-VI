@@ -71,7 +71,17 @@ def remove_error(state, index):
     state.errors.pop(index)
 
 
-def save_current(state, status):
+def save_current(state, no_errors):
+    if no_errors:
+        if state.errors:
+            raise ValueError("Bỏ chọn Không có lỗi khi đã ghi nhận nhãn lỗi.")
+        status = "no_errors"
+    elif not state.errors:
+        raise ValueError("Hãy chọn Không có lỗi hoặc thêm nhãn lỗi trước khi lưu.")
+    elif any(error["code"] != "UNCERTAIN" for error in state.errors):
+        status = "has_errors"
+    else:
+        status = "uncertain"
     notice = db.save_evaluation(
         state.evaluator_id,
         state.row["id"],
