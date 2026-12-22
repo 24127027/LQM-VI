@@ -16,7 +16,9 @@ def export_evaluations(output):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Xuất đánh giá gốc thành JSONL.")
+    parser = argparse.ArgumentParser(
+        description="Xuất mỗi lượt đánh giá gốc thành một dòng JSONL với ID evaluator."
+    )
     parser.add_argument("output", type=Path, help="Tệp đích mới, chưa tồn tại.")
     args = parser.parse_args()
     count = export_evaluations(args.output)

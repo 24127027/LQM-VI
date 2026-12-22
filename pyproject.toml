@@ -1,17 +1,8 @@
 [project]
 name = "lqm-vi"
 version = "0.1.0"
-description = "Pipeline xây dựng dataset đánh giá dịch máy Anh–Việt"
+description = "Dữ liệu và công cụ đánh giá dịch máy Anh–Việt"
 requires-python = ">=3.12,<3.14"
-dependencies = [
-    "beautifulsoup4>=4.12,<5",
-    "en-core-web-sm",
-    "jsonschema>=4.23,<5",
-    "langdetect==1.0.9",
-    "requests>=2.32,<3",
-    "spacy>=3.8.2,<3.9",
-    "wordfreq>=3.1,<4",
-]
 
 [project.optional-dependencies]
 web = [
@@ -21,6 +12,3 @@ web = [
 
 [tool.uv]
 package = false
-
-[tool.uv.sources]
-en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }

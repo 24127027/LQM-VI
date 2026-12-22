@@ -12,7 +12,7 @@ STATUS = [
     ("Không có lỗi", "no_errors"),
     ("Không chắc chắn", "uncertain"),
 ]
-SCOPES = {"source": "Câu nguồn", "target": "Bản dịch", "whole": "Toàn câu"}
+SCOPES = {"source": "Câu nguồn", "target": "Bản dịch"}
 
 
 def types_for(category):
@@ -66,10 +66,6 @@ def selection_span(original, scope, offsets, selected_text):
     return {"scope": scope, "start": start, "end": end, "text": original[start:end]}
 
 
-def whole_span(text):
-    return {"scope": "whole", "start": 0, "end": len(text), "text": text}
-
-
 def validate_error(error, row):
     label = resolve_label(error["category"], error["error_type"], error["subcategory"])
     if (
@@ -83,19 +79,14 @@ def validate_error(error, row):
         raise ValueError("Hãy mô tả lỗi khi dùng Other/Unmapped.")
     if scope not in SCOPES:
         raise ValueError("Phạm vi lỗi không hợp lệ.")
-    if code == "SEM11" and scope == "target":
-        raise ValueError(
-            "Với lỗi bỏ sót, hãy chọn vùng trên câu nguồn hoặc chọn toàn câu."
-        )
+    if code == "SEM11" and scope != "source":
+        raise ValueError("Với lỗi bỏ sót, hãy bôi đen phần bị thiếu trên câu nguồn.")
     if scope == "source" and code not in {"SEM11", "OTHER", "UNCERTAIN"}:
-        raise ValueError("Nhãn này cần một vùng trên bản dịch hoặc phạm vi toàn câu.")
+        raise ValueError("Nhãn này cần một vùng trên bản dịch.")
     text = row["source"] if scope == "source" else row["translation"]
     if type(start) is not int or type(end) is not int:
         raise ValueError("Vị trí vùng lỗi không hợp lệ.")
-    if scope == "whole":
-        if (start, end) != (0, len(text)):
-            raise ValueError("Phạm vi toàn câu không hợp lệ.")
-    elif not 0 <= start < end <= len(text) or not text[start:end].strip():
+    if not 0 <= start < end <= len(text) or not text[start:end].strip():
         raise ValueError("Vùng lỗi nằm ngoài văn bản hoặc chỉ chứa khoảng trắng.")
     if text[start:end] != error["text"]:
         raise ValueError("Nội dung vùng lỗi không khớp văn bản gốc.")

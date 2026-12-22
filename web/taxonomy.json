@@ -25,14 +25,17 @@
     {
       "code": "SOC",
       "name": "Sociolinguistics",
+      "name_vi": "Ngôn ngữ học xã hội",
       "types": [
         {
           "code": "language-register",
           "name": "Language Register",
+          "name_vi": "Ngữ vực",
           "subcategories": [
             {
               "code": "SOC01",
               "name": "Register Mismatch",
+              "name_vi": "Sai ngữ vực",
               "definition": "Mức độ trang trọng hoặc cách xưng hô không phù hợp với tình huống.",
               "example": "Công văn gọi người nhận là “tụi mày”."
             }
@@ -43,26 +46,31 @@
     {
       "code": "PRA",
       "name": "Pragmatics",
+      "name_vi": "Ngữ dụng",
       "types": [
         {
           "code": "use-context",
           "name": "Use, Context, Cultural Appropriateness",
+          "name_vi": "Cách dùng, ngữ cảnh và văn hóa",
           "subcategories": [
             {
               "code": "PRA01",
               "name": "MWEs/Proverbs",
+              "name_vi": "Cụm cố định, thành ngữ và tục ngữ",
               "definition": "Bản dịch hiểu sai hoặc không chuyển tải được nghĩa của cụm cố định, thành ngữ hay tục ngữ.",
               "example": "Break the ice → đập vỡ băng, trong ngữ cảnh làm quen."
             },
             {
               "code": "PRA02",
               "name": "Speech Acts/Illocutionary Force",
+              "name_vi": "Hành động lời nói và ý định giao tiếp",
               "definition": "Bản dịch thay đổi hành động lời nói hoặc ý định giao tiếp của người nói.",
               "example": "Dịch lời nhờ thành câu hỏi về năng lực."
             },
             {
               "code": "PRA03",
               "name": "Discourse Marker Mismatch",
+              "name_vi": "Sai dấu hiệu diễn ngôn",
               "definition": "Dùng sai dấu hiệu diễn ngôn, làm sai quan hệ hoặc mạch liên kết giữa các ý hay lượt lời.",
               "example": "Well dùng để mở lời → tốt."
             }
@@ -73,62 +81,73 @@
     {
       "code": "SEM",
       "name": "Semantics",
+      "name_vi": "Ngữ nghĩa",
       "types": [
         {
           "code": "lexical-semantics",
           "name": "Lexical Semantics",
+          "name_vi": "Ngữ nghĩa từ vựng",
           "subcategories": [
             {
               "code": "SEM01",
               "name": "Named Entity",
+              "name_vi": "Sai tên hoặc thực thể",
               "definition": "Tên riêng trong bản dịch chỉ sai thực thể hoặc sai đối tượng mà tên riêng nhắc đến.",
               "example": "John → James."
             },
             {
               "code": "SEM02",
               "name": "Wrong term",
+              "name_vi": "Sai thuật ngữ",
               "definition": "Bản dịch dùng thuật ngữ sai chuyên ngành hoặc chỉ một khái niệm khác.",
               "example": "CPU → bộ nhớ."
             },
             {
               "code": "SEM03",
               "name": "Overtranslation",
+              "name_vi": "Dịch hẹp nghĩa",
               "definition": "Từ đích có nghĩa hẹp hơn từ nguồn.",
               "example": "Animal → chó."
             },
             {
               "code": "SEM04",
               "name": "Undertranslation",
+              "name_vi": "Dịch rộng nghĩa",
               "definition": "Từ đích có nghĩa rộng hơn từ nguồn.",
               "example": "Poodle → chó."
             },
             {
               "code": "SEM05",
               "name": "Unidiomatic Style",
+              "name_vi": "Kết hợp từ thiếu tự nhiên",
               "definition": "Bản dịch giữ nghĩa nhưng dùng kết hợp từ thiếu tự nhiên trong tiếng Việt.",
               "example": "Make a decision → làm một quyết định."
             },
             {
               "code": "SEM06",
               "name": "Awkward Style",
+              "name_vi": "Diễn đạt gượng hoặc rườm rà",
               "definition": "Bản dịch diễn đạt rườm rà hoặc lồng ghép gây khó theo dõi.",
               "example": "Việc mà anh ấy thực hiện việc quyết định…"
             },
             {
               "code": "SEM07",
               "name": "Unintelligible",
+              "name_vi": "Không thể hiểu",
               "definition": "Bản dịch khó hiểu đến mức không thể phân tích đáng tin cậy.",
               "example": "Chuỗi từ hỗn loạn."
             },
             {
               "code": "SEM08",
               "name": "Measurement Units",
+              "name_vi": "Sai đơn vị đo",
               "definition": "Cách viết hoặc trình bày đơn vị đo trái với quy ước đích.",
               "example": "Dùng ký hiệu đơn vị trái với quy ước đích."
             },
             {
               "code": "SEM09",
               "name": "Polysemy Failure",
+              "name_vi": "Chọn sai nghĩa của từ đa nghĩa",
               "definition": "Bản dịch chọn sai nghĩa của từ đa nghĩa trong ngữ cảnh.",
               "example": "River bank → ngân hàng."
             }
@@ -137,28 +156,33 @@
         {
           "code": "propositional-semantics",
           "name": "Propositional Semantics",
+          "name_vi": "Ngữ nghĩa mệnh đề",
           "subcategories": [
             {
               "code": "SEM10",
               "name": "Addition",
+              "name_vi": "Thêm nội dung",
               "definition": "Bản dịch thêm nội dung không có trong nguồn, ngoài trường hợp thêm chi tiết làm sai sự kiện.",
               "example": "Tự thêm “rất” vào nhận xét trung tính."
             },
             {
               "code": "SEM11",
               "name": "Omission",
+              "name_vi": "Bỏ sót",
               "definition": "Bản dịch bỏ mất nội dung có trong câu nguồn.",
               "example": "Bỏ mệnh đề điều kiện."
             },
             {
               "code": "SEM12",
               "name": "Untranslated",
+              "name_vi": "Chưa dịch",
               "definition": "Bản dịch giữ nguyên nội dung nguồn đáng lẽ phải dịch.",
               "example": "Giữ nguyên Please close the door."
             },
             {
               "code": "SEM13",
               "name": "Hallucination",
+              "name_vi": "Bịa chi tiết",
               "definition": "Bản dịch thêm chi tiết làm sai sự kiện.",
               "example": "Tự thêm thông tin thuốc đã được phê duyệt."
             }
@@ -167,10 +191,12 @@
         {
           "code": "discourse-semantics",
           "name": "Discourse Semantics",
+          "name_vi": "Ngữ nghĩa diễn ngôn",
           "subcategories": [
             {
               "code": "SEM14",
               "name": "Pronouns",
+              "name_vi": "Sai đại từ",
               "definition": "Bản dịch dùng đại từ làm thay đổi người hoặc đối tượng được nhắc đến.",
               "example": "He chỉ Nam → cô ấy."
             }
@@ -181,20 +207,24 @@
     {
       "code": "MOR",
       "name": "Morphosyntax",
+      "name_vi": "Hình thái và cú pháp",
       "types": [
         {
           "code": "grammar",
           "name": "Grammar",
+          "name_vi": "Ngữ pháp",
           "subcategories": [
             {
               "code": "MOR01",
               "name": "Verbal Features",
+              "name_vi": "Sai đặc trưng động từ",
               "definition": "Bản dịch biểu đạt sai đặc trưng của động từ như thời, thể hoặc thức.",
               "example": "Has finished → đang hoàn thành."
             },
             {
               "code": "MOR02",
               "name": "Nominal Features",
+              "name_vi": "Sai đặc trưng danh từ",
               "definition": "Bản dịch biểu đạt sai đặc trưng của danh ngữ, chẳng hạn dùng sai loại từ.",
               "example": "Three books → ba con sách."
             }
@@ -205,14 +235,17 @@
     {
       "code": "ORT",
       "name": "Orthography/Writing Conventions",
+      "name_vi": "Chính tả và quy ước viết",
       "types": [
         {
           "code": "spelling",
           "name": "Spelling",
+          "name_vi": "Chính tả",
           "subcategories": [
             {
               "code": "ORT01",
               "name": "Typo/Slip",
+              "name_vi": "Lỗi đánh máy",
               "definition": "Lỗi đánh máy hoặc lỗi đặt dấu do sơ suất.",
               "example": "Ngành → nghành."
             }
@@ -221,28 +254,33 @@
         {
           "code": "ORT02",
           "name": "Unconventional Spelling",
+          "name_vi": "Cách viết phi chuẩn",
           "definition": "Cách viết phi chuẩn trong ngữ cảnh đang chấm.",
           "example": "Viết “khôôông” trái quy ước."
         },
         {
           "code": "surface-mechanics",
           "name": "Surface Mechanics",
+          "name_vi": "Quy ước định dạng",
           "subcategories": [
             {
               "code": "ORT03",
               "name": "Number Format",
+              "name_vi": "Sai định dạng số",
               "definition": "Cách trình bày số trái với quy ước đích.",
               "example": "Dùng dấu phân cách phần thập phân trái quy ước đích."
             },
             {
               "code": "ORT04",
               "name": "Currency",
+              "name_vi": "Sai định dạng tiền tệ",
               "definition": "Cách trình bày tiền tệ trái với quy ước đích.",
               "example": "Đặt ký hiệu tiền tệ sai vị trí."
             },
             {
               "code": "ORT05",
               "name": "Time format",
+              "name_vi": "Sai định dạng thời gian",
               "definition": "Cách trình bày giờ trái với quy ước đích.",
               "example": "Dùng định dạng 12 giờ khi yêu cầu định dạng 24 giờ."
             }
@@ -251,6 +289,7 @@
         {
           "code": "ORT06",
           "name": "Punctuation",
+          "name_vi": "Sai dấu câu",
           "definition": "Dùng dấu câu sai quy tắc hoặc làm sai nghĩa.",
           "example": "Không, được → Không được."
         }
@@ -259,10 +298,12 @@
     {
       "code": "GRA",
       "name": "Graphetics",
+      "name_vi": "Ký tự",
       "types": [
         {
           "code": "GRA01",
           "name": "Character Encoding",
+          "name_vi": "Lỗi mã hóa ký tự",
           "definition": "Ký tự bị hỏng do vấn đề mã hóa.",
           "example": "Ti\\u2457ng Việt."
         }
@@ -271,16 +312,19 @@
     {
       "code": "SPECIAL",
       "name": "Trường hợp đặc biệt",
+      "name_vi": "Trường hợp đặc biệt",
       "types": [
         {
           "code": "OTHER",
           "name": "Other/Unmapped",
+          "name_vi": "Lỗi ngoài bộ nhãn",
           "definition": "Dùng khi vấn đề quan sát được nằm ngoài định nghĩa của các mã đang dùng. Ghi rõ vấn đề.",
           "example": "Sai giá trị số mà không có mã phù hợp."
         },
         {
           "code": "UNCERTAIN",
           "name": "Uncertain",
+          "name_vi": "Chưa đủ căn cứ xác định lỗi",
           "definition": "Dùng khi thiếu bằng chứng để xác định một lỗi hoặc loại lỗi.",
           "example": "Không đủ ngữ cảnh để xác định người được đại từ nhắc đến."
         }

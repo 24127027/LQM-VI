@@ -1,9 +1,8 @@
 import argparse
 import json
-import secrets
 from pathlib import Path
 
-from web import db
+from web.db import import_translations
 
 
 def read_rows(path):
@@ -71,42 +70,6 @@ def load_translations(sources_dir, references_dir, translation_dirs, splits):
                     read_text(row, "hypothesis"),
                 )
     return records
-
-
-def import_translations(records):
-    with db.import_transaction() as conn:
-        aliases, existing, source_fields = {}, {}, {}
-        for row in db.existing_translations(conn):
-            sample = (row["split"], row["sample_id"])
-            base = (row["domain"], row["source"], row["context"], row["reference"])
-            source_fields[sample] = base
-            existing[(*sample, row["model"], row["condition"])] = (
-                *base,
-                row["translation"],
-            )
-            aliases[row["model"]] = row["model_code"]
-
-        new_models = sorted({key[2] for key in records} - aliases.keys())
-        secrets.SystemRandom().shuffle(new_models)
-        for model in new_models:
-            aliases[model] = f"M{len(aliases) + 1:02}"
-
-        inserts = []
-        for key, fields in records.items():
-            if key in existing:
-                if existing[key] != fields:
-                    raise ValueError(
-                        f"Dữ liệu khác bản ghi đã import: {':'.join(key)}."
-                    )
-                continue
-            split, sample_id, model, _ = key
-            if source_fields.setdefault((split, sample_id), fields[:4]) != fields[:4]:
-                raise ValueError(
-                    f"Câu nguồn, context hoặc tham chiếu đã khác cho {split}:{sample_id}."
-                )
-            inserts.append((*key, *fields, aliases[model]))
-        db.insert_translations(conn, inserts)
-    return len(inserts)
 
 
 def main():
