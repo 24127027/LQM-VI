@@ -4,8 +4,7 @@ version = "0.1.0"
 description = "Dữ liệu và công cụ đánh giá dịch máy Anh–Việt"
 requires-python = ">=3.12,<3.14"
 
-[project.optional-dependencies]
-web = [
+dependencies = [
     "gradio>=6,<7",
     "psycopg[binary]>=3.2,<4",
 ]
