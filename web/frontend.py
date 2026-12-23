@@ -1,3 +1,4 @@
+import re
 from html import escape
 
 import gradio as gr
@@ -189,11 +190,6 @@ class EvaluationPage:
                 interactive=True,
                 elem_classes=["review-text", "autofit-text", "selectable"],
             )
-            self.reference = gr.Textbox(
-                label="Bản dịch tham chiếu",
-                interactive=False,
-                elem_classes=["review-text", "autofit-text"],
-            )
             self.target = gr.Textbox(
                 label="Bản dịch cần đánh giá",
                 interactive=True,
@@ -271,7 +267,6 @@ class EvaluationPage:
             self.model,
             self.context,
             self.source,
-            self.reference,
             self.target,
             self.add,
             *self.form,
@@ -292,7 +287,6 @@ def page_values(state, notice):
     row = state.row or {}
     model = f"<h2>{escape(row['model'])}</h2>" if row else ""
     context = row.get("context") or ""
-    reference = row.get("reference") or ""
     return [
         state,
         gr.update(value=notice, visible=bool(notice)),
@@ -301,7 +295,6 @@ def page_values(state, notice):
         model,
         gr.update(value=context, visible=bool(context.strip())),
         row.get("source", ""),
-        gr.update(value=reference, visible=bool(reference.strip())),
         row.get("translation", ""),
         gr.update(interactive=True),
         *reset_form(),
@@ -365,14 +358,24 @@ def error_values(errors):
     )
 
 
+def guide_rule(rule, names):
+    heading, instruction = rule.split(". ", 1)
+    instruction = re.sub(
+        r"\b[A-Z]{3}\d{0,2}\b",
+        lambda match: f"**{names[match[0]]}**" if match[0] in names else match[0],
+        instruction,
+    )
+    return f"**{names[heading]}**. {instruction}" if heading in names else instruction
+
+
 def guide():
     # Quy trình và mức độ dựa trên tài liệu nghiên cứu, mục 5.5.3–5.5.7.
     sections = [
         """
 **Quy trình**
 
-1. Đọc câu nguồn, ngữ cảnh và bản dịch tham chiếu nếu có. Bỏ qua các biến thể tiếng Việt hợp lệ.
-2. Bôi đen từ hoặc cụm từ có lỗi trên bản dịch. Với lỗi bỏ sót (SEM11), bôi đen phần bị thiếu trên câu nguồn. Nếu lỗi ảnh hưởng toàn câu, bôi đen toàn bộ câu tương ứng.
+1. Đọc câu nguồn, bản dịch cần đánh giá và ngữ cảnh nếu có. Bỏ qua các biến thể tiếng Việt hợp lệ.
+2. Bôi đen từ hoặc cụm từ có lỗi trên bản dịch. Với lỗi bỏ sót, bôi đen phần bị thiếu trên câu nguồn. Nếu lỗi ảnh hưởng toàn câu, bôi đen toàn bộ câu tương ứng.
 3. Chọn **Nhóm lỗi (Category)** để xác định nhóm ngôn ngữ học, rồi chọn **Loại lỗi (Error Type)** trong nhóm đó. Chọn **Phân loại chi tiết (Subcategory)** nếu loại lỗi có nhãn con, sau đó chọn mức độ theo ảnh hưởng thực tế.
 4. Bấm **Thêm lỗi** cho từng lỗi độc lập. Muốn sửa một lỗi đã thêm, hãy xóa rồi thêm lại.
 5. Nếu không ghi nhận nhãn lỗi, hãy đánh dấu **Không có lỗi** trước khi bấm **Lưu đánh giá**. Bấm **Bỏ qua** để chuyển bản dịch mà không lưu.
@@ -385,13 +388,14 @@ def guide():
 
 **Cách lưu đánh giá**
 
-- **Có lỗi** — Có ít nhất một nhãn lỗi xác định, kể cả lỗi ngoài bộ nhãn (OTHER).
+- **Có lỗi** — Có ít nhất một nhãn lỗi xác định, kể cả **Lỗi ngoài bộ nhãn**.
 - **Không có lỗi** — Danh sách nhãn trống và đã đánh dấu ô **Không có lỗi**.
-- **Không chắc chắn** — Danh sách chỉ có nhãn UNCERTAIN. Kết quả được lưu riêng.
+- **Không chắc chắn** — Danh sách chỉ có nhãn **Chưa đủ căn cứ xác định lỗi**. Kết quả được lưu riêng.
 
 **Định nghĩa và ví dụ**
 """.strip()
     ]
+    names = {code: category["name_vi"] for code, category in CATEGORIES.items()}
     for category in CATEGORIES.values():
         sections.append(f"**{category['name_vi']}**")
         for error_type in category["types"]:
@@ -400,15 +404,14 @@ def guide():
                 sections.append(f"*{error_type['name_vi']}*")
             entries = []
             for label in labels or [error_type]:
-                name = label_name(label)
-                if label["code"] in {"OTHER", "UNCERTAIN"}:
-                    name += f" ({label['name']})"
+                name = label["name_vi"]
+                names[label["code"]] = name
                 entries.append(
                     f"- **{name}**. {label['definition']} Ví dụ {label['example']}"
                 )
             sections.append("\n".join(entries))
     sections.append(
         "**Phân biệt các nhãn dễ nhầm**\n\n"
-        + "\n".join(f"- {rule}" for rule in TAXONOMY["rules"])
+        + "\n".join(f"- {guide_rule(rule, names)}" for rule in TAXONOMY["rules"])
     )
     return "\n\n".join(sections)
