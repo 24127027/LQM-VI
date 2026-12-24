@@ -1,6 +1,8 @@
 # LQM-VI
 
-Tập dữ liệu đánh giá bản dịch Anh–Việt gồm câu hướng dẫn từ Wikibooks và lời thoại từ DialogSum.
+LQM-VI là bộ dữ liệu và công cụ đánh giá bản dịch Anh–Việt cho câu hướng dẫn từ Wikibooks và lời thoại từ DialogSum. Notebook chạy trên Kaggle để kiểm tra dữ liệu và sinh bản dịch. Website Gradio dùng PostgreSQL để phân phối bản dịch cho người chấm và lưu kết quả.
+
+Luồng dữ liệu: JSONL nguồn, tham chiếu và bản dịch → import vào PostgreSQL → chấm trên web → export lượt chấm thành JSONL.
 
 ## Dữ liệu
 
@@ -9,9 +11,18 @@ Tập dữ liệu đánh giá bản dịch Anh–Việt gồm câu hướng dẫ
 | Natural | 80 | 80 | 160 |
 | Reserve | 20 | 20 | 40 |
 
-Câu nguồn dùng cho website nằm trong `data/dataset/`. Siêu dữ liệu và thông tin nguồn của bản v2 nằm trong `data/raw/`. Bản tham chiếu và các bản dịch nằm trong `data/reference/` và `data/translation/`.
+Các số trên là số mẫu nguồn. Một mẫu có thể có nhiều bản dịch theo model và điều kiện dịch.
 
-Notebook [kiểm tra ứng viên](notebooks/01_data_validation.ipynb) lưu quy trình đã chạy trên Kaggle và sử dụng gói ứng viên đã tải lên. Các notebook dịch trong [notebooks/](notebooks) dùng tập nguồn đã chọn.
+| Thư mục | Nội dung |
+|---|---|
+| `data/dataset/` | Câu nguồn và ngữ cảnh dùng để import. |
+| `data/reference/` | Bản tham chiếu tiếng Việt nếu có. |
+| `data/translation/` | Bản dịch của các model. |
+| `data/raw/` | Dữ liệu nguồn và thông tin truy xuất nguồn gốc. |
+
+Git bỏ qua `data/`. Sau khi clone, cần đặt các tệp JSONL vào đúng thư mục trên máy hoặc môi trường chạy import. Web lấy bản dịch từ PostgreSQL sau khi import.
+
+Notebook [kiểm tra ứng viên](notebooks/01_data_validation.ipynb) dùng gói ứng viên trên Kaggle. Các notebook [dịch](notebooks/02_translation.ipynb), [dịch với ba model](notebooks/02_translation_3_models.ipynb) và [TranslateGemma](notebooks/03_translategemma.ipynb) dùng tập nguồn đã chọn. Xem [tài liệu thiết kế thực nghiệm](docs/data%20va%20thiet%20ke%20thuc%20nghiem.md) để biết cách xây dựng bộ dữ liệu và quy trình đánh giá.
 
 ## Website đánh giá bản dịch
 
@@ -29,38 +40,23 @@ Website chọn ngẫu nhiên trên toàn bộ bản dịch đã nhập. Mỗi b�
 
 ### Chạy local
 
-Dùng uv với Python 3.12 hoặc 3.13. Extra `web` chỉ khai báo Gradio và psycopg. Các notebook Kaggle có môi trường riêng.
+Cần `uv`, Python 3.12 hoặc 3.13 và một PostgreSQL mà máy có thể kết nối. Tạo `.env` ở thư mục gốc và điền URL kết nối thật theo mẫu dưới đây. Biến môi trường `DATABASE_URL` được ưu tiên nếu đã đặt. Git bỏ qua `.env`.
+
+```dotenv
+DATABASE_URL=postgresql://user:password@host:5432/database
+```
+
+Với database mới, chạy các lệnh sau từ thư mục gốc của repo. Nếu database đã có bản dịch, chạy thẳng `uv run --locked python -m web.app` sau khi cài dependencies.
 
 ```powershell
-uv sync --locked --extra web
+uv sync --locked
 $env:PYTHONUTF8 = "1"
-$env:DATABASE_URL = "<URL kết nối PostgreSQL>"
-uv run --locked --extra web python -m web.db init
-uv run --locked --extra web python -m scripts.import_data
-uv run --locked --extra web python -m web.app
+uv run --locked python -m web.db init
+uv run --locked python -m scripts.import_data
+uv run --locked python -m web.app
 ```
 
-Mở website tại [127.0.0.1:7860](http://127.0.0.1:7860). Nếu đang dùng database từ bản web có mã truy cập, chạy SQL chuyển đổi bên dưới trước lệnh `web.db init`.
-
-### Chuyển database từ bản dùng mã truy cập
-
-Dừng phiên bản web cũ, sao lưu database rồi chạy một lần trong schema đang chứa ba bảng LQM-VI.
-
-```sql
-BEGIN;
-
-ALTER TABLE evaluators
-    ADD COLUMN name text UNIQUE,
-    ALTER COLUMN access_code_hash DROP NOT NULL,
-    ALTER COLUMN "group" DROP NOT NULL;
-
-ALTER TABLE translations
-    ALTER COLUMN model_code DROP NOT NULL;
-
-COMMIT;
-```
-
-Các cột cũ trở thành dữ liệu lịch sử. SQL giữ nguyên ID, liên kết và nội dung của mọi lượt đánh giá đã lưu. Tên cũ để trống vì database trước đây chỉ có mã băm. Nếu đã biết tên hoặc biệt danh của người chấm cũ, có thể gán vào đúng ID trước khi họ vào bằng tên đó, ví dụ `UPDATE evaluators SET name = 'Bình' WHERE id = 42 AND name IS NULL;`. Nếu tên chưa được gán, lần đầu nhập tên sẽ tạo ID mới.
+Mở website tại [127.0.0.1:7860](http://127.0.0.1:7860).
 
 ### Nhập bản dịch
 
@@ -73,38 +69,19 @@ Lệnh mặc định nhập Natural. Mỗi split dùng ba tệp JSONL tương �
 | `data/translation/natural.jsonl` | `id` dạng `sample_id:model:condition`, `hypothesis` |
 
 ```powershell
-uv run --locked --extra web python -m scripts.import_data --split natural --split reserve
+uv run --locked python -m scripts.import_data --split natural --split reserve
 ```
 
 Có thể lặp `--translation-dir` để nhập nhiều thư mục trong một lần. Khi nhập lại, script giữ ID và bỏ qua các bản dịch giống dữ liệu đã lưu. Giao dịch dừng nếu nội dung bản dịch đã nhập thay đổi, hoặc câu nguồn, ngữ cảnh hay tham chiếu khác giữa các bản dịch của cùng mẫu và split. Giao diện hiển thị tên model lấy từ ID bản dịch. Điều kiện dịch được lưu để phân tích.
 
 ### Ghi nhãn và xuất kết quả
 
-Mở **Hướng dẫn đánh giá** ở đầu trang để xem quy trình, mức độ lỗi, định nghĩa và ví dụ từ [taxonomy](web/taxonomy.json) và [tài liệu nghiên cứu, mục 5.5](docs/data%20va%20thiet%20ke%20thuc%20nghiem.md#55-thiết-kế-công-cụ-đánh-giá). Bôi đen trên bản dịch hoặc trên câu nguồn nếu đánh dấu lỗi bỏ sót. Vị trí lưu theo Unicode code point, bắt đầu từ 0 và loại trừ vị trí kết thúc. Lỗi đã lưu từ phiên bản cũ vẫn giữ phạm vi gốc.
+Mở **Hướng dẫn đánh giá** ở đầu trang để xem quy trình, mức độ lỗi, định nghĩa và ví dụ từ [taxonomy](web/taxonomy.json) và [tài liệu nghiên cứu, mục 5.5](docs/data%20va%20thiet%20ke%20thuc%20nghiem.md#55-thiết-kế-công-cụ-đánh-giá). Bôi đen trên bản dịch hoặc trên câu nguồn nếu đánh dấu lỗi bỏ sót. Vị trí lưu theo Unicode code point, bắt đầu từ 0 và loại trừ vị trí kết thúc.
 
 Khi lưu, có ít nhất một nhãn lỗi xác định sẽ cho kết quả **Có lỗi**. Danh sách chỉ có nhãn UNCERTAIN cho kết quả **Không chắc chắn**. Nếu danh sách trống, đánh dấu ô **Không có lỗi** trước khi lưu.
 
 Mỗi dòng xuất chứa một đánh giá độc lập với ID evaluator, ID và văn bản bản dịch, model, điều kiện, trạng thái, danh sách lỗi và vùng chọn, số giây đánh giá, phiên bản taxonomy và thời điểm lưu. Tệp đích phải chưa tồn tại.
 
 ```powershell
-uv run --locked --extra web python -m scripts.export_data reports/evaluations.jsonl
+uv run --locked python -m scripts.export_data evaluations.jsonl
 ```
-
-### Kiểm thử
-
-```powershell
-uv run --locked --extra web python -m unittest discover -s tests -v
-```
-
-Đặt `LQM_TEST_DATABASE_URL` trỏ tới một database PostgreSQL dành cho kiểm thử để chạy cả các bài kiểm tra import/export và lưu đồng thời. Các bài kiểm tra tạo và dọn schema riêng.
-
-### Cấu hình Render
-
-Tạo PostgreSQL và **Web Service** dùng runtime Python 3.12 hoặc 3.13. Đặt `DATABASE_URL` thành URL nội bộ của PostgreSQL cùng vùng. Với database cũ, chuyển schema trước khi khởi động web.
-
-| Thiết lập | Giá trị |
-|---|---|
-| Build Command | `uv sync --locked --extra web` |
-| Start Command | `uv run --locked --extra web python -m web.app` |
-
-Ứng dụng lắng nghe trên `0.0.0.0` theo `PORT` của Render. Có thể nhập và xuất dữ liệu từ máy local qua URL PostgreSQL bên ngoài do Render cung cấp.

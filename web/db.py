@@ -1,7 +1,9 @@
 import argparse
 import os
+from pathlib import Path
 
 import psycopg
+from dotenv import dotenv_values
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -48,8 +50,11 @@ CREATE INDEX IF NOT EXISTS evaluations_translation_idx ON evaluations (translati
 
 def connect():
     url = os.environ.get("DATABASE_URL")
+    if url is None:
+        env_file = Path(__file__).resolve().parent.parent / ".env"
+        url = dotenv_values(env_file).get("DATABASE_URL")
     if not url:
-        raise RuntimeError("Cần đặt biến môi trường DATABASE_URL.")
+        raise RuntimeError("Cần đặt DATABASE_URL trong môi trường hoặc tệp .env ở thư mục gốc.")
     return psycopg.connect(url, row_factory=dict_row, connect_timeout=5)
 
 
@@ -60,7 +65,7 @@ def init():
             conn.execute("SELECT name FROM evaluators LIMIT 0")
     except psycopg.errors.UndefinedColumn as error:
         raise RuntimeError(
-            "Hãy chạy SQL chuyển đổi database cũ trong README."
+            "Bảng evaluators thiếu cột name. Hãy kiểm tra schema của database trong DATABASE_URL."
         ) from error
 
 
