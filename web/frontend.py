@@ -121,9 +121,15 @@ html:has(#evaluation-guide[open]) { overflow: hidden; }
     border: 1px solid var(--border-color-primary);
     border-radius: var(--block-radius);
 }
-.guide-copy { font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
+.guide-copy {
+    font-family: var(--font);
+    font-size: var(--body-text-size);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
 .guide-copy :is(h3, h4, p, ul, ol) { margin-block: 0 0.5rem; }
-.guide-copy h3 { font-size: 1.125rem; }
+.guide-copy :is(h3, h4) { font-size: inherit; font-weight: 700; }
+.guide-copy p { line-height: 1.625; }
 .guide-copy summary { cursor: pointer; font-weight: 600; }
 .guide-copy ul, .guide-copy ol { padding-inline-start: 1.4rem; }
 .guide-copy li + li { margin-top: 0.25rem; }
