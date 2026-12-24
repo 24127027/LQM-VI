@@ -76,12 +76,28 @@ Có thể lặp `--translation-dir` để nhập nhiều thư mục trong một 
 
 ### Ghi nhãn và xuất kết quả
 
-Mở **Hướng dẫn đánh giá** ở đầu trang để xem quy trình, mức độ lỗi, định nghĩa và ví dụ từ [taxonomy](web/taxonomy.json) và [tài liệu nghiên cứu, mục 5.5](docs/data%20va%20thiet%20ke%20thuc%20nghiem.md#55-thiết-kế-công-cụ-đánh-giá). Bôi đen trên bản dịch hoặc trên câu nguồn nếu đánh dấu lỗi bỏ sót. Vị trí lưu theo Unicode code point, bắt đầu từ 0 và loại trừ vị trí kết thúc.
+Mở **Hướng dẫn đánh giá** ở đầu trang để xem quy trình, mức độ lỗi, định nghĩa và ví dụ. Bôi đen đoạn cần đánh dấu trên bản dịch. Với lỗi bỏ sót, chọn đoạn gần vị trí thiếu nhất hoặc chọn toàn bộ bản dịch nếu không xác định được vị trí. Xem thêm [taxonomy](web/taxonomy.json).
 
 Khi lưu, có ít nhất một nhãn lỗi xác định sẽ cho kết quả **Có lỗi**. Danh sách chỉ có nhãn UNCERTAIN cho kết quả **Không chắc chắn**. Nếu danh sách trống, đánh dấu ô **Không có lỗi** trước khi lưu.
-
-Mỗi dòng xuất chứa một đánh giá độc lập với ID evaluator, ID và văn bản bản dịch, model, điều kiện, trạng thái, danh sách lỗi và vùng chọn, số giây đánh giá, phiên bản taxonomy và thời điểm lưu. Tệp đích phải chưa tồn tại.
 
 ```powershell
 uv run --locked python -m scripts.export_data evaluations.jsonl
 ```
+
+Lệnh tạo hai tệp mới trong cùng thư mục. Cả hai tên tệp phải còn trống.
+
+- `evaluations.jsonl` có một dòng cho mỗi lượt chấm đã lưu. `context: null` biểu thị bản dịch S0. `duration` là số giây từ lúc hệ thống giao bản dịch đến lúc người chấm lưu, làm tròn đến giây. Thời gian này bao gồm cả lúc để trang mở.
+- `evaluations_summary.json` có `participant_count` (số người có ít nhất một lượt đã lưu), `evaluation_count` (tổng số lượt đã lưu) và `participants` (số lượt của từng `evaluator_id`).
+
+Trong file chi tiết, `errors: []` nghĩa là không có lỗi. Nếu tất cả nhãn đều có `code: "UNCERTAIN"`, kết quả là không chắc chắn. Nếu có ít nhất một mã khác, kết quả là có lỗi.
+
+| Trường trong `errors` | Ý nghĩa |
+|---|---|
+| `start`, `end` | Vị trí đầu và cuối của đoạn bôi đen, đếm theo Unicode code point từ 0 và loại trừ `end`. Với các lượt chấm mới, đây là vị trí trên bản dịch. |
+| `text` | Đoạn văn bản được bôi đen. |
+| `category`, `error_type`, `subcategory` | Mã nhóm, loại và phân loại chi tiết trong taxonomy. `subcategory` là `null` nếu loại đó không có cấp con. |
+| `code` | Mã nhãn cụ thể được áp dụng cho đoạn bôi đen. |
+| `severity` | Mức độ `Minor`, `Major` hoặc `Critical`. |
+| `note` | Ghi chú của người chấm, có thể trống và bắt buộc với nhãn `OTHER`. |
+
+Với nhãn đã lưu từ lần chấm trước đây, `start`, `end` và `text` vẫn giữ giá trị gốc, có thể thuộc câu nguồn.

@@ -5,7 +5,6 @@ import gradio as gr
 
 from .annotation import (
     CATEGORIES,
-    SCOPES,
     SEVERITIES,
     TAXONOMY,
     resolve_label,
@@ -187,8 +186,8 @@ class EvaluationPage:
             )
             self.source = gr.Textbox(
                 label="Câu nguồn",
-                interactive=True,
-                elem_classes=["review-text", "autofit-text", "selectable"],
+                interactive=False,
+                elem_classes=["review-text", "autofit-text"],
             )
             self.target = gr.Textbox(
                 label="Bản dịch cần đánh giá",
@@ -199,7 +198,7 @@ class EvaluationPage:
                 label="Vùng văn bản đã chọn",
                 interactive=False,
                 elem_classes="autofit-text",
-                placeholder="Bôi đen trên bản dịch hoặc câu nguồn",
+                placeholder="Bôi đen trên bản dịch",
             )
             with gr.Row():
                 self.category = gr.Dropdown(
@@ -222,7 +221,7 @@ class EvaluationPage:
                 value=[],
                 interactive=False,
                 visible=False,
-                headers=["Vị trí", "Vùng văn bản", "Mã lỗi", "Mức độ", "Ghi chú"],
+                headers=["Vùng văn bản", "Mã lỗi", "Mức độ", "Ghi chú"],
                 buttons=[],
                 show_row_numbers=True,
                 wrap=True,
@@ -336,7 +335,6 @@ def reset_form():
 def error_values(errors):
     rows = [
         [
-            SCOPES[error["scope"]],
             error["text"],
             error["code"],
             error["severity"],
@@ -375,7 +373,7 @@ def guide():
 **Quy trình**
 
 1. Đọc câu nguồn, bản dịch cần đánh giá và ngữ cảnh nếu có. Bỏ qua các biến thể tiếng Việt hợp lệ.
-2. Bôi đen từ hoặc cụm từ có lỗi trên bản dịch. Với lỗi bỏ sót, bôi đen phần bị thiếu trên câu nguồn. Nếu lỗi ảnh hưởng toàn câu, bôi đen toàn bộ câu tương ứng.
+2. Bôi đen từ hoặc cụm từ có lỗi trên bản dịch. Với lỗi bỏ sót, chọn đoạn gần vị trí thiếu nhất hoặc chọn toàn bộ bản dịch nếu không xác định được vị trí.
 3. Chọn **Nhóm lỗi (Category)** để xác định nhóm ngôn ngữ học, rồi chọn **Loại lỗi (Error Type)** trong nhóm đó. Chọn **Phân loại chi tiết (Subcategory)** nếu loại lỗi có nhãn con, sau đó chọn mức độ theo ảnh hưởng thực tế.
 4. Bấm **Thêm lỗi** cho từng lỗi độc lập. Muốn sửa một lỗi đã thêm, hãy xóa rồi thêm lại.
 5. Nếu không ghi nhận nhãn lỗi, hãy đánh dấu **Không có lỗi** trước khi bấm **Lưu đánh giá**. Bấm **Bỏ qua** để chuyển bản dịch mà không lưu.

@@ -187,10 +187,9 @@ def read_evaluations():
     with connect() as conn:
         return conn.execute(
             """
-            SELECT e.id AS evaluation_id, e.evaluator_id, e.translation_id,
-                   t.sample_id, t.split, t.domain, t.source, t.context, t.reference,
-                   t.translation, t.model, t.condition,
-                   e.status, e.errors, e.duration, e.taxonomy_version, e.created_at
+            SELECT e.evaluator_id, t.sample_id, t.domain, t.source,
+                   CASE WHEN t.condition = 'S0' THEN NULL ELSE t.context END AS context,
+                   t.reference, t.translation, t.model, e.errors, e.duration, e.created_at
             FROM evaluations e
             JOIN translations t ON t.id = e.translation_id
             ORDER BY e.id

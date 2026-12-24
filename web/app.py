@@ -3,7 +3,6 @@ import os
 import gradio as gr
 
 from . import db, frontend, service
-from .annotation import SCOPES
 
 
 def build_app():
@@ -41,21 +40,14 @@ def bind_events(ui):
             return {ui.save_feedback: gr.update(value=str(error), visible=True)}
         return frontend.page_values(*result)
 
-    def select_span(state, displayed, data, scope):
+    def select_target(state, displayed, data: gr.SelectData):
         if (
             state
             and state.row
-            and service.select_span(state, displayed, scope, data.index, data.value)
+            and service.select_span(state, displayed, data.index, data.value)
         ):
-            span = state.span
-            return state, f"{SCOPES[scope]} · {span['text']}"
+            return state, state.span["text"]
         return gr.skip(), gr.skip()
-
-    def select_source(state, displayed, data: gr.SelectData):
-        return select_span(state, displayed, data, "source")
-
-    def select_target(state, displayed, data: gr.SelectData):
-        return select_span(state, displayed, data, "target")
 
     def add_error(state, category, error_type, subcategory, severity, note, no_errors):
         if no_errors:
@@ -92,14 +84,13 @@ def bind_events(ui):
         **event,
     )
 
-    for textbox, select in ((ui.source, select_source), (ui.target, select_target)):
-        textbox.select(
-            select,
-            [session, textbox],
-            [session, ui.selected],
-            trigger_mode="always_last",
-            **event,
-        )
+    ui.target.select(
+        select_target,
+        [session, ui.target],
+        [session, ui.selected],
+        trigger_mode="always_last",
+        **event,
+    )
 
     label_outputs = [ui.severity, ui.note]
     ui.category.input(

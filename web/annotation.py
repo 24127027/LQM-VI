@@ -8,7 +8,6 @@ TAXONOMY = json.loads(
 CATEGORIES = {category["code"]: category for category in TAXONOMY["categories"]}
 SEVERITIES = TAXONOMY["severities"]
 STATUSES = {"has_errors", "no_errors", "uncertain"}
-SCOPES = {"source": "Câu nguồn", "target": "Bản dịch"}
 
 
 def types_for(category):
@@ -34,7 +33,7 @@ def resolve_label(category, error_type, subcategory):
     return None
 
 
-def selection_span(original, scope, offsets, selected_text):
+def selection_span(original, offsets, selected_text):
     """Convert browser UTF-16 offsets into offsets in the original Python string."""
     if not isinstance(offsets, (list, tuple)) or len(offsets) != 2:
         return None
@@ -59,7 +58,7 @@ def selection_span(original, scope, offsets, selected_text):
             m.end() for m in re.finditer(r"\r\n|.", original, re.DOTALL)
         ]
         start, end = boundaries[start], boundaries[end]
-    return {"scope": scope, "start": start, "end": end, "text": original[start:end]}
+    return {"scope": "target", "start": start, "end": end, "text": original[start:end]}
 
 
 def validate_error(error, row):
@@ -73,13 +72,9 @@ def validate_error(error, row):
     code, scope, start, end = (error[k] for k in ("code", "scope", "start", "end"))
     if code == "OTHER" and not error["note"].strip():
         raise ValueError("Hãy mô tả lỗi khi dùng Other/Unmapped.")
-    if scope not in SCOPES:
-        raise ValueError("Phạm vi lỗi không hợp lệ.")
-    if code == "SEM11" and scope != "source":
-        raise ValueError("Với lỗi bỏ sót, hãy bôi đen phần bị thiếu trên câu nguồn.")
-    if scope == "source" and code not in {"SEM11", "OTHER", "UNCERTAIN"}:
-        raise ValueError("Nhãn này cần một vùng trên bản dịch.")
-    text = row["source"] if scope == "source" else row["translation"]
+    if scope != "target":
+        raise ValueError("Hãy bôi đen vùng cần đánh dấu trên bản dịch.")
+    text = row["translation"]
     if type(start) is not int or type(end) is not int:
         raise ValueError("Vị trí vùng lỗi không hợp lệ.")
     if not 0 <= start < end <= len(text) or not text[start:end].strip():
@@ -102,7 +97,7 @@ def validate_evaluation(status, errors, row):
     seen = set()
     for error in errors:
         validate_error(error, row)
-        key = tuple(error[k] for k in ("code", "scope", "start", "end"))
+        key = tuple(error[k] for k in ("code", "start", "end"))
         if key in seen:
             raise ValueError("Nhãn này đã được thêm cho cùng một vùng.")
         seen.add(key)
