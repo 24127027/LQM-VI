@@ -1,0 +1,54 @@
+{
+  "participant_count": 12,
+  "evaluation_count": 123,
+  "participants": [
+    {
+      "evaluator_id": 7,
+      "evaluation_count": 1
+    },
+    {
+      "evaluator_id": 16,
+      "evaluation_count": 1
+    },
+    {
+      "evaluator_id": 18,
+      "evaluation_count": 9
+    },
+    {
+      "evaluator_id": 19,
+      "evaluation_count": 10
+    },
+    {
+      "evaluator_id": 23,
+      "evaluation_count": 7
+    },
+    {
+      "evaluator_id": 27,
+      "evaluation_count": 2
+    },
+    {
+      "evaluator_id": 28,
+      "evaluation_count": 8
+    },
+    {
+      "evaluator_id": 33,
+      "evaluation_count": 31
+    },
+    {
+      "evaluator_id": 35,
+      "evaluation_count": 7
+    },
+    {
+      "evaluator_id": 40,
+      "evaluation_count": 1
+    },
+    {
+      "evaluator_id": 41,
+      "evaluation_count": 42
+    },
+    {
+      "evaluator_id": 42,
+      "evaluation_count": 4
+    }
+  ]
+}

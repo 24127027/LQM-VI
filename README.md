@@ -84,7 +84,7 @@ Khi lưu, có ít nhất một nhãn lỗi xác định sẽ cho kết quả **C
 uv run --locked python -m scripts.export_data evaluations.jsonl
 ```
 
-Lệnh tạo hai tệp mới trong cùng thư mục. Cả hai tên tệp phải còn trống.
+Lệnh xuất hai tệp trong cùng thư mục và ghi đè nếu các tệp đã tồn tại.
 
 - `evaluations.jsonl` có một dòng cho mỗi lượt chấm đã lưu. `context: null` biểu thị bản dịch S0. `duration` là số giây từ lúc hệ thống giao bản dịch đến lúc người chấm lưu, làm tròn đến giây. Thời gian này bao gồm cả lúc để trang mở.
 - `evaluations_summary.json` có `participant_count` (số người có ít nhất một lượt đã lưu), `evaluation_count` (tổng số lượt đã lưu) và `participants` (số lượt của từng `evaluator_id`).
