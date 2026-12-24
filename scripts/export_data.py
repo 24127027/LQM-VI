@@ -10,11 +10,16 @@ from web.db import read_evaluations
 def export_evaluations(output, summary_output):
     rows = read_evaluations()
     counts = Counter(row["evaluator_id"] for row in rows)
+    usernames = {row["evaluator_id"]: row["username"] for row in rows}
     summary = {
         "participant_count": len(counts),
         "evaluation_count": len(rows),
         "participants": [
-            {"evaluator_id": evaluator_id, "evaluation_count": count}
+            {
+                "evaluator_id": evaluator_id,
+                "username": usernames[evaluator_id],
+                "evaluation_count": count,
+            }
             for evaluator_id, count in sorted(counts.items())
         ],
     }
@@ -28,11 +33,8 @@ def export_evaluations(output, summary_output):
         summary_path = Path(temp_dir) / "summary.json"
         with details_path.open("w", encoding="utf-8", newline="\n") as details:
             for row in rows:
-                errors = [
-                    {key: value for key, value in error.items() if key != "scope"}
-                    for error in row["errors"]
-                ]
-                record = {**row, "errors": errors, "created_at": row["created_at"].isoformat()}
+                record = {key: value for key, value in row.items() if key != "username"}
+                record["created_at"] = row["created_at"].isoformat()
                 details.write(json.dumps(record, ensure_ascii=False) + "\n")
         summary_path.write_text(
             json.dumps(summary, ensure_ascii=False, indent=2) + "\n",

@@ -25,217 +25,315 @@
     {
       "code": "SOC",
       "name": "Sociolinguistics",
-      "name_vi": "Ngôn ngữ học xã hội",
+      "name_vi": "Văn phong và cách xưng hô",
       "types": [
         {
           "code": "language-register",
           "name": "Language Register",
-          "name_vi": "Ngữ vực",
+          "name_vi": "Mức độ trang trọng và xưng hô",
           "subcategories": [
             {
               "code": "SOC01",
               "name": "Register Mismatch",
-              "name_vi": "Sai ngữ vực",
+              "name_vi": "Sai văn phong hoặc cách xưng hô",
               "definition": "Mức độ trang trọng hoặc cách xưng hô không phù hợp với tình huống.",
-              "example": "Công văn gọi người nhận là “tụi mày”."
+              "example": {
+                "source": "You may collect your passport tomorrow.",
+                "incorrect": "**Tụi mày** có thể đến nhận hộ chiếu vào ngày mai.",
+                "correct": "**Quý khách** có thể đến nhận hộ chiếu vào ngày mai.",
+                "context": "Thông báo chính thức của lãnh sự quán gửi cho một nhóm người làm hộ chiếu."
+              }
             }
-          ]
+          ],
+          "summary": "Kiểm tra từ ngữ trang trọng hay thân mật và cách gọi nhau trong tình huống cụ thể."
         }
-      ]
+      ],
+      "summary": "Xem mức độ trang trọng và cách xưng hô có phù hợp với người nói, người nghe và tình huống hay không."
     },
     {
       "code": "PRA",
       "name": "Pragmatics",
-      "name_vi": "Ngữ dụng",
+      "name_vi": "Ý định giao tiếp và ngữ cảnh",
       "types": [
         {
           "code": "use-context",
           "name": "Use, Context, Cultural Appropriateness",
-          "name_vi": "Cách dùng, ngữ cảnh và văn hóa",
+          "name_vi": "Cách hiểu lời nói theo tình huống",
           "subcategories": [
             {
               "code": "PRA01",
               "name": "MWEs/Proverbs",
-              "name_vi": "Cụm cố định, thành ngữ và tục ngữ",
+              "name_vi": "Dịch sai cụm cố định, thành ngữ hoặc tục ngữ",
               "definition": "Bản dịch hiểu sai hoặc không chuyển tải được nghĩa của cụm cố định, thành ngữ hay tục ngữ.",
-              "example": "Break the ice → đập vỡ băng, trong ngữ cảnh làm quen."
+              "example": {
+                "source": "She told a joke to break the ice.",
+                "incorrect": "Cô ấy kể một câu chuyện cười để **đập vỡ băng**.",
+                "correct": "Cô ấy kể một câu chuyện cười để **xua tan sự ngượng ngùng**.",
+                "context": "Mọi người mới gặp nhau và chưa ai bắt chuyện."
+              }
             },
             {
               "code": "PRA02",
               "name": "Speech Acts/Illocutionary Force",
-              "name_vi": "Hành động lời nói và ý định giao tiếp",
+              "name_vi": "Dịch sai ý định giao tiếp",
               "definition": "Bản dịch thay đổi hành động lời nói hoặc ý định giao tiếp của người nói.",
-              "example": "Dịch lời nhờ thành câu hỏi về năng lực."
+              "example": {
+                "source": "Could you close the window?",
+                "incorrect": "**Bạn có biết cách đóng** cửa sổ không?",
+                "correct": "**Bạn đóng** cửa sổ **giúp mình được không**?",
+                "context": "Người nói thấy lạnh và muốn người nghe đóng cửa sổ ngay."
+              }
             },
             {
               "code": "PRA03",
               "name": "Discourse Marker Mismatch",
-              "name_vi": "Sai dấu hiệu diễn ngôn",
+              "name_vi": "Sai từ nối hoặc từ dẫn lời",
               "definition": "Dùng sai dấu hiệu diễn ngôn, làm sai quan hệ hoặc mạch liên kết giữa các ý hay lượt lời.",
-              "example": "Well dùng để mở lời → tốt."
+              "example": {
+                "source": "The tickets were expensive. Still, we bought two.",
+                "incorrect": "Vé đắt. **Vì vậy**, chúng tôi mua hai vé.",
+                "correct": "Vé đắt. **Dù vậy**, chúng tôi mua hai vé."
+              }
             }
-          ]
+          ],
+          "summary": "Xét nghĩa của thành ngữ, ý định như nhờ vả hay từ chối và vai trò của các từ kết nối ý hoặc lượt lời."
         }
-      ]
+      ],
+      "summary": "Xem bản dịch có truyền đạt đúng điều người nói muốn làm hoặc muốn người nghe hiểu trong tình huống đó hay không."
     },
     {
       "code": "SEM",
       "name": "Semantics",
-      "name_vi": "Ngữ nghĩa",
+      "name_vi": "Nghĩa và nội dung bản dịch",
       "types": [
         {
           "code": "lexical-semantics",
           "name": "Lexical Semantics",
-          "name_vi": "Ngữ nghĩa từ vựng",
+          "name_vi": "Nghĩa của từ và cách diễn đạt",
           "subcategories": [
             {
               "code": "SEM01",
               "name": "Named Entity",
-              "name_vi": "Sai tên hoặc thực thể",
+              "name_vi": "Sai tên riêng hoặc đối tượng được nêu tên",
               "definition": "Tên riêng trong bản dịch chỉ sai thực thể hoặc sai đối tượng mà tên riêng nhắc đến.",
-              "example": "John → James."
+              "example": {
+                "source": "The meeting is in Hanoi.",
+                "incorrect": "Cuộc họp diễn ra tại **Hải Phòng**.",
+                "correct": "Cuộc họp diễn ra tại **Hà Nội**."
+              }
             },
             {
               "code": "SEM02",
               "name": "Wrong term",
               "name_vi": "Sai thuật ngữ",
               "definition": "Bản dịch dùng thuật ngữ sai chuyên ngành hoặc chỉ một khái niệm khác.",
-              "example": "CPU → bộ nhớ."
+              "example": {
+                "source": "Configure the firewall.",
+                "incorrect": "Hãy cấu hình **bộ định tuyến**.",
+                "correct": "Hãy cấu hình **tường lửa**.",
+                "context": "Hướng dẫn quản trị mạng."
+              }
             },
             {
               "code": "SEM03",
               "name": "Overtranslation",
               "name_vi": "Dịch hẹp nghĩa",
               "definition": "Từ đích có nghĩa hẹp hơn từ nguồn.",
-              "example": "Animal → chó."
+              "example": {
+                "source": "I heard an animal outside.",
+                "incorrect": "Tôi nghe tiếng **một con chó** bên ngoài.",
+                "correct": "Tôi nghe tiếng **một con vật** bên ngoài."
+              }
             },
             {
               "code": "SEM04",
               "name": "Undertranslation",
               "name_vi": "Dịch rộng nghĩa",
               "definition": "Từ đích có nghĩa rộng hơn từ nguồn.",
-              "example": "Poodle → chó."
+              "example": {
+                "source": "I saw a poodle.",
+                "incorrect": "Tôi nhìn thấy **một con chó**.",
+                "correct": "Tôi nhìn thấy **một con chó Poodle**."
+              }
             },
             {
               "code": "SEM05",
               "name": "Unidiomatic Style",
               "name_vi": "Kết hợp từ thiếu tự nhiên",
               "definition": "Bản dịch giữ nghĩa nhưng dùng kết hợp từ thiếu tự nhiên trong tiếng Việt.",
-              "example": "Make a decision → làm một quyết định."
+              "example": {
+                "source": "We need to make a decision.",
+                "incorrect": "Chúng ta cần **làm một quyết định**.",
+                "correct": "Chúng ta cần **đưa ra quyết định**."
+              }
             },
             {
               "code": "SEM06",
               "name": "Awkward Style",
               "name_vi": "Diễn đạt gượng hoặc rườm rà",
               "definition": "Bản dịch diễn đạt rườm rà hoặc lồng ghép gây khó theo dõi.",
-              "example": "Việc mà anh ấy thực hiện việc quyết định…"
+              "example": {
+                "source": "She approved the plan.",
+                "incorrect": "Cô ấy đã **thực hiện việc phê duyệt đối với** kế hoạch.",
+                "correct": "Cô ấy đã **phê duyệt** kế hoạch."
+              }
             },
             {
               "code": "SEM07",
               "name": "Unintelligible",
-              "name_vi": "Không thể hiểu",
+              "name_vi": "Bản dịch không thể hiểu",
               "definition": "Bản dịch khó hiểu đến mức không thể phân tích đáng tin cậy.",
-              "example": "Chuỗi từ hỗn loạn."
+              "example": {
+                "source": "The train leaves at noon.",
+                "incorrect": "**Rời buổi lúc tàu trưa đi cái**.",
+                "correct": "**Tàu khởi hành vào buổi trưa**."
+              }
             },
             {
               "code": "SEM08",
               "name": "Measurement Units",
-              "name_vi": "Sai đơn vị đo",
+              "name_vi": "Sai cách trình bày đơn vị đo",
               "definition": "Cách viết hoặc trình bày đơn vị đo trái với quy ước đích.",
-              "example": "Dùng ký hiệu đơn vị trái với quy ước đích."
+              "example": {
+                "source": "The rope is 5 metres long.",
+                "incorrect": "Sợi dây dài **5m**.",
+                "correct": "Sợi dây dài **5 m**.",
+                "context": "Tài liệu yêu cầu có khoảng trắng giữa số và ký hiệu đơn vị."
+              }
             },
             {
               "code": "SEM09",
               "name": "Polysemy Failure",
-              "name_vi": "Chọn sai nghĩa của từ đa nghĩa",
+              "name_vi": "Sai nghĩa của từ đa nghĩa",
               "definition": "Bản dịch chọn sai nghĩa của từ đa nghĩa trong ngữ cảnh.",
-              "example": "River bank → ngân hàng."
+              "example": {
+                "source": "They sat on the river bank.",
+                "incorrect": "Họ ngồi trên **ngân hàng** bên sông.",
+                "correct": "Họ ngồi trên **bờ** sông."
+              }
             }
-          ]
+          ],
+          "summary": "Xét tên riêng, thuật ngữ, độ cụ thể của từ, cách diễn đạt, mức độ dễ hiểu và cách trình bày đơn vị đo."
         },
         {
           "code": "propositional-semantics",
           "name": "Propositional Semantics",
-          "name_vi": "Ngữ nghĩa mệnh đề",
+          "name_vi": "Thêm, thiếu hoặc sai lệch nội dung",
           "subcategories": [
             {
               "code": "SEM10",
               "name": "Addition",
               "name_vi": "Thêm nội dung",
               "definition": "Bản dịch thêm nội dung không có trong nguồn, ngoài trường hợp thêm chi tiết làm sai sự kiện.",
-              "example": "Tự thêm “rất” vào nhận xét trung tính."
+              "example": {
+                "source": "The room is quiet.",
+                "incorrect": "Căn phòng **rất** yên tĩnh.",
+                "correct": "Căn phòng **yên tĩnh**."
+              }
             },
             {
               "code": "SEM11",
               "name": "Omission",
               "name_vi": "Bỏ sót",
               "definition": "Bản dịch bỏ mất nội dung có trong câu nguồn.",
-              "example": "Bỏ mệnh đề điều kiện."
+              "example": {
+                "source": "Bring your passport and your ticket.",
+                "incorrect": "Hãy mang theo **hộ chiếu**.",
+                "correct": "Hãy mang theo hộ chiếu **và vé**."
+              },
+              "distinction": "Ưu tiên bôi đen phần bị bỏ sót trên câu nguồn. Trong ví dụ này, chọn ‘and your ticket’."
             },
             {
               "code": "SEM12",
               "name": "Untranslated",
               "name_vi": "Chưa dịch",
               "definition": "Bản dịch giữ nguyên nội dung nguồn đáng lẽ phải dịch.",
-              "example": "Giữ nguyên Please close the door."
+              "example": {
+                "source": "Close the door after the meeting.",
+                "incorrect": "Hãy đóng cửa **after the meeting**.",
+                "correct": "Hãy đóng cửa **sau cuộc họp**."
+              }
             },
             {
               "code": "SEM13",
               "name": "Hallucination",
               "name_vi": "Bịa chi tiết",
               "definition": "Bản dịch thêm chi tiết làm sai sự kiện.",
-              "example": "Tự thêm thông tin thuốc đã được phê duyệt."
+              "example": {
+                "source": "The drug is still being tested.",
+                "incorrect": "Thuốc vẫn đang được thử nghiệm **và đã được cấp phép lưu hành**.",
+                "correct": "Thuốc **vẫn đang được thử nghiệm**.",
+                "context": "Báo cáo cho biết thuốc chưa được cấp phép lưu hành."
+              }
             }
-          ]
+          ],
+          "summary": "Kiểm tra thông tin bị thêm, bỏ mất, để nguyên tiếng nguồn hoặc chi tiết được thêm vào làm sai sự kiện."
         },
         {
           "code": "discourse-semantics",
           "name": "Discourse Semantics",
-          "name_vi": "Ngữ nghĩa diễn ngôn",
+          "name_vi": "Đại từ và tham chiếu",
           "subcategories": [
             {
               "code": "SEM14",
               "name": "Pronouns",
               "name_vi": "Sai đại từ",
               "definition": "Bản dịch dùng đại từ làm thay đổi người hoặc đối tượng được nhắc đến.",
-              "example": "He chỉ Nam → cô ấy."
+              "example": {
+                "source": "He had already left.",
+                "incorrect": "**Cô ấy** đã rời đi.",
+                "correct": "**Anh ấy** đã rời đi.",
+                "context": "Chỉ có Nam được nhắc đến trong câu ngay trước đó."
+              }
             }
-          ]
+          ],
+          "summary": "Kiểm tra đại từ có chỉ đúng người hay vật được nhắc đến trong câu hoặc ngữ cảnh hay không."
         }
-      ]
+      ],
+      "summary": "Xem bản dịch có giữ đúng nghĩa của từ, thông tin nguồn và người hoặc vật được nhắc đến hay không."
     },
     {
       "code": "MOR",
       "name": "Morphosyntax",
-      "name_vi": "Hình thái và cú pháp",
+      "name_vi": "Ngữ pháp",
       "types": [
         {
           "code": "grammar",
           "name": "Grammar",
-          "name_vi": "Ngữ pháp",
+          "name_vi": "Cách dùng động từ và cụm danh từ",
           "subcategories": [
             {
               "code": "MOR01",
               "name": "Verbal Features",
-              "name_vi": "Sai đặc trưng động từ",
+              "name_vi": "Sai thời, thể hoặc thức của động từ",
               "definition": "Bản dịch biểu đạt sai đặc trưng của động từ như thời, thể hoặc thức.",
-              "example": "Has finished → đang hoàn thành."
+              "example": {
+                "source": "Mai has already finished her homework.",
+                "incorrect": "Mai **đang làm** bài tập về nhà.",
+                "correct": "Mai **đã làm xong** bài tập về nhà."
+              }
             },
             {
               "code": "MOR02",
               "name": "Nominal Features",
-              "name_vi": "Sai đặc trưng danh từ",
+              "name_vi": "Sai cách biểu đạt danh ngữ hoặc loại từ",
               "definition": "Bản dịch biểu đạt sai đặc trưng của danh ngữ, chẳng hạn dùng sai loại từ.",
-              "example": "Three books → ba con sách."
+              "example": {
+                "source": "I bought three books.",
+                "incorrect": "Tôi mua ba **con** sách.",
+                "correct": "Tôi mua ba **cuốn** sách."
+              }
             }
-          ]
+          ],
+          "summary": "Kiểm tra cách diễn đạt thời điểm, tiến trình hoặc tình thái của hành động và cách tạo cụm danh từ, ví dụ loại từ đi với danh từ."
         }
-      ]
+      ],
+      "summary": "Xem bản dịch có biểu đạt đúng các đặc điểm ngữ pháp của động từ và cụm danh từ hay không."
     },
     {
       "code": "ORT",
       "name": "Orthography/Writing Conventions",
-      "name_vi": "Chính tả và quy ước viết",
+      "name_vi": "Chính tả và định dạng",
       "types": [
         {
           "code": "spelling",
@@ -247,88 +345,139 @@
               "name": "Typo/Slip",
               "name_vi": "Lỗi đánh máy",
               "definition": "Lỗi đánh máy hoặc lỗi đặt dấu do sơ suất.",
-              "example": "Ngành → nghành."
+              "example": {
+                "source": "Thank you for your help.",
+                "incorrect": "**Cãm ơn** bạn đã giúp đỡ.",
+                "correct": "**Cảm ơn** bạn đã giúp đỡ."
+              }
             }
-          ]
+          ],
+          "summary": "Tìm lỗi gõ nhầm hoặc đặt dấu do sơ suất."
         },
         {
           "code": "ORT02",
           "name": "Unconventional Spelling",
-          "name_vi": "Cách viết phi chuẩn",
+          "name_vi": "Cách viết không theo chuẩn",
           "definition": "Cách viết phi chuẩn trong ngữ cảnh đang chấm.",
-          "example": "Viết “khôôông” trái quy ước."
+          "example": {
+            "source": "We do not accept late applications.",
+            "incorrect": "Chúng tôi **khôôông** nhận hồ sơ nộp muộn.",
+            "correct": "Chúng tôi **không** nhận hồ sơ nộp muộn.",
+            "context": "Thông báo hành chính. Bản dịch cố ý kéo dài âm để nhấn giọng."
+          }
         },
         {
           "code": "surface-mechanics",
           "name": "Surface Mechanics",
-          "name_vi": "Quy ước định dạng",
+          "name_vi": "Định dạng số, tiền tệ và giờ",
           "subcategories": [
             {
               "code": "ORT03",
               "name": "Number Format",
               "name_vi": "Sai định dạng số",
               "definition": "Cách trình bày số trái với quy ước đích.",
-              "example": "Dùng dấu phân cách phần thập phân trái quy ước đích."
+              "example": {
+                "source": "The result was 0.75.",
+                "incorrect": "Kết quả là **0.75**.",
+                "correct": "Kết quả là **0,75**.",
+                "context": "Báo cáo yêu cầu dấu phẩy để phân cách phần thập phân."
+              }
             },
             {
               "code": "ORT04",
               "name": "Currency",
               "name_vi": "Sai định dạng tiền tệ",
               "definition": "Cách trình bày tiền tệ trái với quy ước đích.",
-              "example": "Đặt ký hiệu tiền tệ sai vị trí."
+              "example": {
+                "source": "The fee is €50.",
+                "incorrect": "Phí là **€50**.",
+                "correct": "Phí là **50 €**.",
+                "context": "Bảng giá yêu cầu ký hiệu tiền tệ đứng sau số tiền, cách một khoảng trắng."
+              }
             },
             {
               "code": "ORT05",
               "name": "Time format",
-              "name_vi": "Sai định dạng thời gian",
+              "name_vi": "Sai định dạng giờ",
               "definition": "Cách trình bày giờ trái với quy ước đích.",
-              "example": "Dùng định dạng 12 giờ khi yêu cầu định dạng 24 giờ."
+              "example": {
+                "source": "The museum closes at 5 p.m.",
+                "incorrect": "Bảo tàng đóng cửa lúc **5 giờ chiều**.",
+                "correct": "Bảo tàng đóng cửa lúc **17:00**.",
+                "context": "Lịch hoạt động yêu cầu định dạng 24 giờ HH:MM."
+              }
             }
-          ]
+          ],
+          "summary": "So sánh cách viết số, tiền tệ và giờ với quy ước của bản dịch."
         },
         {
           "code": "ORT06",
           "name": "Punctuation",
           "name_vi": "Sai dấu câu",
           "definition": "Dùng dấu câu sai quy tắc hoặc làm sai nghĩa.",
-          "example": "Không, được → Không được."
+          "example": {
+            "source": "No, entry is allowed.",
+            "incorrect": "**Không được** vào.",
+            "correct": "**Không, được** vào.",
+            "context": "Người nói trả lời câu hỏi “Ở đây cấm vào à?” và cho biết vẫn có thể vào."
+          }
         }
-      ]
+      ],
+      "summary": "Kiểm tra cách viết, dấu câu và cách trình bày số, tiền tệ hoặc giờ theo quy ước áp dụng."
     },
     {
       "code": "GRA",
       "name": "Graphetics",
-      "name_vi": "Ký tự",
+      "name_vi": "Ký tự bị lỗi",
       "types": [
         {
           "code": "GRA01",
           "name": "Character Encoding",
-          "name_vi": "Lỗi mã hóa ký tự",
+          "name_vi": "Ký tự hỏng do lỗi mã hóa",
           "definition": "Ký tự bị hỏng do vấn đề mã hóa.",
-          "example": "Ti\\u2457ng Việt."
+          "example": {
+            "source": "Thank you!",
+            "incorrect": "**Cáº£m Æ¡n**!",
+            "correct": "**Cảm ơn**!",
+            "context": "Tệp UTF-8 được mở với bảng mã khác, làm các chữ tiếng Việt bị biến dạng."
+          }
         }
-      ]
+      ],
+      "summary": "Kiểm tra xem văn bản có xuất hiện ký tự bị hỏng do mã hóa hay không."
     },
     {
       "code": "SPECIAL",
       "name": "Trường hợp đặc biệt",
-      "name_vi": "Trường hợp đặc biệt",
+      "name_vi": "Lỗi khác / Không chắc chắn",
       "types": [
         {
           "code": "OTHER",
           "name": "Other/Unmapped",
-          "name_vi": "Lỗi ngoài bộ nhãn",
+          "name_vi": "Lỗi khác",
           "definition": "Dùng khi vấn đề quan sát được nằm ngoài định nghĩa của các mã đang dùng. Ghi rõ vấn đề.",
-          "example": "Sai giá trị số mà không có mã phù hợp."
+          "example": {
+            "source": "The group raised 30 dollars.",
+            "incorrect": "Nhóm đã quyên góp được **40** đô la.",
+            "correct": "Nhóm đã quyên góp được **30** đô la.",
+            "context": "Số tiền bị đổi giá trị. Cách trình bày tiền tệ vẫn đúng."
+          },
+          "distinction": "Chọn nhãn này khi xác định được vấn đề và đã kiểm tra các tiêu chí hiện có. Hãy ghi rõ vấn đề trong ô Mô tả lỗi."
         },
         {
           "code": "UNCERTAIN",
           "name": "Uncertain",
-          "name_vi": "Chưa đủ căn cứ xác định lỗi",
+          "name_vi": "Không chắc chắn",
           "definition": "Dùng khi thiếu bằng chứng để xác định một lỗi hoặc loại lỗi.",
-          "example": "Không đủ ngữ cảnh để xác định người được đại từ nhắc đến."
+          "example": {
+            "source": "They are waiting outside.",
+            "incorrect": "**Họ** đang đợi bên ngoài.",
+            "correct": "Có thể dùng **họ** cho một nhóm hoặc **người đó** cho một người.",
+            "context": "Câu đứng riêng. Chưa biết đại từ chỉ một người hay nhiều người."
+          },
+          "distinction": "Chọn nhãn này khi còn thiếu ngữ cảnh hoặc căn cứ để kết luận bản dịch có lỗi gì. Nếu đã xác định rõ lỗi nằm ngoài bộ tiêu chí, chọn Lỗi khác."
         }
-      ]
+      ],
+      "summary": "Chọn Lỗi khác khi thấy rõ vấn đề nằm ngoài bộ tiêu chí. Chọn Không chắc chắn khi thiếu căn cứ để kết luận."
     }
   ]
 }

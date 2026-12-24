@@ -32,12 +32,12 @@ def start(name):
     return advance(Session(db.get_or_create_evaluator(name)))
 
 
-def select_span(state, displayed, offsets, text):
-    original = state.row["translation"]
+def select_span(state, displayed, scope, offsets, text):
+    original = state.row["source" if scope == "source" else "translation"]
     normalized = original.replace("\r\n", "\n").replace("\r", "\n")
     if (displayed or "").replace("\r\n", "\n").replace("\r", "\n") != normalized:
         return False
-    span = selection_span(original, offsets, text)
+    span = selection_span(original, scope, offsets, text)
     if span is None:
         return False
     state.span = span
@@ -58,7 +58,7 @@ def add_error(state, category, error_type, subcategory, severity, note):
         "note": (note or "").strip(),
     }
     validate_error(error, state.row)
-    key = ("code", "start", "end")
+    key = ("code", "scope", "start", "end")
     if any(all(error[k] == saved[k] for k in key) for saved in state.errors):
         raise ValueError("Nhãn này đã được thêm cho cùng một vùng.")
     state.errors.append(error)

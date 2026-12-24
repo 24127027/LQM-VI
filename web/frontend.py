@@ -5,6 +5,7 @@ import gradio as gr
 
 from .annotation import (
     CATEGORIES,
+    SCOPES,
     SEVERITIES,
     TAXONOMY,
     resolve_label,
@@ -104,16 +105,71 @@ html:has(#evaluation-guide[open]) { overflow: hidden; }
     overscroll-behavior: contain;
     padding: 1rem;
 }
+#guide-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+#evaluation-guide [role=tab][aria-selected=true] {
+    background: var(--button-primary-background-fill);
+    color: var(--button-primary-text-color);
+}
+#guide-category-select {
+    display: block;
+    max-width: 100%;
+    padding: 0.5rem;
+    margin-block: 0.375rem 1rem;
+    font: inherit;
+    color: inherit;
+    background: var(--input-background-fill);
+    border: 1px solid var(--border-color-primary);
+    border-radius: var(--block-radius);
+}
+.guide-copy { font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
+.guide-copy :is(h3, h4, p, ul, ol) { margin-block: 0 0.5rem; }
+.guide-copy h3 { font-size: 1.125rem; }
+.guide-copy summary { cursor: pointer; font-weight: 600; }
+.guide-copy ul, .guide-copy ol { padding-inline-start: 1.4rem; }
+.guide-copy li + li { margin-top: 0.25rem; }
+.guide-copy section + section { margin-top: 1rem; }
+.guide-label { border-top: 1px solid var(--border-color-primary); padding-top: 0.75rem; }
+.guide-example { list-style: none; padding-inline-start: 0 !important; }
+.guide-example mark { color: inherit; background: transparent; font-weight: 700; }
+.guide-example mark.is-error { text-decoration: underline wavy; text-underline-offset: 0.2em; }
+.guide-example mark.is-correction { text-decoration: underline; text-underline-offset: 0.2em; }
 """
 
-# Keep the guide rendered by Gradio Markdown and use the native modal for focus and Escape.
 GUIDE_BUTTON_JS = """
 element.querySelector("button").addEventListener("click", () => {
-    const root = element.getRootNode();
-    const dialog = root.querySelector("#evaluation-guide");
-    const content = root.querySelector("#guide-content");
-    if (!dialog.contains(content)) dialog.append(content);
-    dialog.showModal();
+    element.getRootNode().querySelector("#evaluation-guide").showModal();
+});
+"""
+
+GUIDE_NAVIGATION_JS = """
+const tabs = [...element.querySelectorAll('[role="tab"]')];
+for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener("click", () => {
+        for (const item of tabs) {
+            const active = item === tab;
+            item.setAttribute("aria-selected", active);
+            item.tabIndex = active ? 0 : -1;
+            element.querySelector(`#${item.getAttribute("aria-controls")}`).hidden = !active;
+        }
+    });
+    tab.addEventListener("keydown", (event) => {
+        const next = {
+            ArrowLeft: (index + tabs.length - 1) % tabs.length,
+            ArrowRight: (index + 1) % tabs.length,
+            Home: 0,
+            End: tabs.length - 1,
+        }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        tabs[next].click();
+        tabs[next].focus();
+    });
+}
+const picker = element.querySelector("#guide-category-select");
+picker.addEventListener("change", () => {
+    for (const section of element.querySelectorAll("[data-guide-category]")) {
+        section.hidden = section.dataset.guideCategory !== picker.value;
+    }
 });
 """
 
@@ -163,20 +219,12 @@ class EvaluationPage:
                 "Vào đánh giá", variant="primary", size="sm", scale=1
             )
         self.notice = gr.Markdown(visible=False)
-        with gr.HTML(
-            html_template="""
-            <dialog id="evaluation-guide" aria-labelledby="guide-title">
-                <header>
-                    <h2 id="guide-title">Hướng dẫn đánh giá</h2>
-                    <form method="dialog"><button autofocus>Đóng</button></form>
-                </header>
-            </dialog>
-            @children
-            """,
-            js_on_load=None,
+        gr.HTML(
+            guide(),
+            js_on_load=GUIDE_NAVIGATION_JS,
+            apply_default_css=False,
             elem_id="guide-host",
-        ):
-            gr.Markdown(guide(), elem_id="guide-content")
+        )
         with gr.Column(visible=False, min_width=0) as self.review:
             self.model = gr.HTML(elem_id="model")
             self.context = gr.Textbox(
@@ -186,8 +234,8 @@ class EvaluationPage:
             )
             self.source = gr.Textbox(
                 label="Câu nguồn",
-                interactive=False,
-                elem_classes=["review-text", "autofit-text"],
+                interactive=True,
+                elem_classes=["review-text", "autofit-text", "selectable"],
             )
             self.target = gr.Textbox(
                 label="Bản dịch cần đánh giá",
@@ -198,19 +246,20 @@ class EvaluationPage:
                 label="Vùng văn bản đã chọn",
                 interactive=False,
                 elem_classes="autofit-text",
-                placeholder="Bôi đen trên bản dịch",
+                placeholder="Bôi đen trên câu nguồn hoặc bản dịch",
             )
             with gr.Row():
                 self.category = gr.Dropdown(
                     label="Nhóm lỗi", choices=options(CATEGORIES.values())
                 )
-                self.error_type = gr.Dropdown(label="Loại lỗi", interactive=False)
+                self.error_type = gr.Dropdown(label="Loại lỗi", visible=False)
                 self.subcategory = gr.Dropdown(
-                    label="Phân loại chi tiết", interactive=False
+                    label="Phân loại chi tiết", visible=False
                 )
                 self.severity = gr.Dropdown(
                     label="Mức độ", choices=SEVERITIES, interactive=False
                 )
+            self.label_guide = gr.HTML(visible=False, apply_default_css=False)
             self.note = gr.Textbox(
                 label="Ghi chú", visible=False, elem_classes="autofit-text"
             )
@@ -221,7 +270,7 @@ class EvaluationPage:
                 value=[],
                 interactive=False,
                 visible=False,
-                headers=["Vùng văn bản", "Mã lỗi", "Mức độ", "Ghi chú"],
+                headers=["Vùng văn bản", "Nhãn lỗi", "Mức độ", "Ghi chú"],
                 buttons=[],
                 show_row_numbers=True,
                 wrap=True,
@@ -249,6 +298,7 @@ class EvaluationPage:
             self.subcategory,
             self.severity,
             self.note,
+            self.label_guide,
         ]
         self.error_list = [
             self.empty_errors,
@@ -273,13 +323,8 @@ class EvaluationPage:
         ]
 
 
-def label_name(item):
-    name = item["name_vi"]
-    return f"{item['code']} · {name}" if "definition" in item else name
-
-
 def options(entries):
-    return [(label_name(item), item["code"]) for item in entries]
+    return [(item["name_vi"], item["code"]) for item in entries]
 
 
 def page_values(state, notice):
@@ -303,21 +348,24 @@ def page_values(state, notice):
 
 def category_values(category):
     types = types_for(category)
+    error_type = types[0]["code"] if len(types) == 1 else None
     return gr.update(
-        choices=options(types), value=None, interactive=bool(types)
-    ), *type_values(category, None)
+        choices=options(types), value=error_type, visible=len(types) > 1
+    ), *type_values(category, error_type)
 
 
 def type_values(category, error_type):
     subs = subcategories_for(category, error_type)
+    subcategory = subs[0]["code"] if len(subs) == 1 else None
     return gr.update(
-        choices=options(subs), value=None, interactive=bool(subs)
-    ), *label_values(category, error_type, None)
+        choices=options(subs), value=subcategory, visible=len(subs) > 1
+    ), *label_values(category, error_type, subcategory)
 
 
 def label_values(category, error_type, subcategory):
     label = resolve_label(category, error_type, subcategory)
     code = label["code"] if label else None
+    guidance = selection_guide(category, error_type, label)
     return (
         gr.update(value=None, interactive=label is not None),
         gr.update(
@@ -325,6 +373,7 @@ def label_values(category, error_type, subcategory):
             visible=code in {"OTHER", "UNCERTAIN"},
             label="Mô tả lỗi" if code == "OTHER" else "Ghi chú",
         ),
+        gr.update(value=guidance, visible=bool(guidance)),
     )
 
 
@@ -335,15 +384,16 @@ def reset_form():
 def error_values(errors):
     rows = [
         [
-            error["text"],
-            error["code"],
+            f"{SCOPES[error['scope']]} · {error['text']}",
+            LABEL_NAMES.get(error["code"], "Nhãn cũ"),
             error["severity"],
             error["note"],
         ]
         for error in errors
     ]
     choices = [
-        f"{i}. {error['code']} · {error['text'][:55]}"
+        f"{i}. {LABEL_NAMES.get(error['code'], 'Nhãn cũ')} · "
+        f"{SCOPES[error['scope']]} · {error['text'][:55]}"
         for i, error in enumerate(errors, 1)
     ]
     return (
@@ -356,60 +406,180 @@ def error_values(errors):
     )
 
 
-def guide_rule(rule, names):
-    heading, instruction = rule.split(". ", 1)
-    instruction = re.sub(
-        r"\b[A-Z]{3}\d{0,2}\b",
-        lambda match: f"**{names[match[0]]}**" if match[0] in names else match[0],
-        instruction,
+LABEL_NAMES = {
+    label["code"]: label["name_vi"]
+    for category in CATEGORIES.values()
+    for kind in category["types"]
+    for label in kind.get("subcategories", [kind])
+}
+RULE_NAMES = LABEL_NAMES | {code: item["name_vi"] for code, item in CATEGORIES.items()}
+
+
+def related_rules(codes, collapsed=False):
+    rules = []
+    for rule in TAXONOMY["rules"]:
+        references, instruction = rule.split(". ", 1)
+        references = references.replace("ORT03–05", "ORT03 / ORT04 / ORT05").split(
+            " / "
+        )
+        if not codes.intersection(references):
+            continue
+        heading = " / ".join(escape(RULE_NAMES[code]) for code in references)
+        instruction = re.sub(
+            r"\b[A-Z]{3}\d{0,2}\b",
+            lambda match: escape(RULE_NAMES.get(match[0], match[0])),
+            escape(instruction),
+        ).replace("severity", "mức độ")
+        rules.append(f"<li><strong>{heading}</strong>. {instruction}</li>")
+    if not rules:
+        return ""
+    title = "Phân biệt với nhãn dễ nhầm"
+    items = f"<ul>{''.join(rules)}</ul>"
+    if collapsed:
+        return f"<details><summary>{title}</summary>{items}</details>"
+    return f"<p><strong>{title}</strong></p>{items}"
+
+
+def label_guide(label, heading="h4"):
+    example = label["example"]
+    code = label["code"]
+    incorrect = "Bản dịch đang đánh giá" if code == "UNCERTAIN" else "Bản dịch mắc lỗi"
+    correct = "Cách dịch tùy ngữ cảnh" if code == "UNCERTAIN" else "Bản dịch phù hợp"
+    fields = [
+        ("Ngữ cảnh hoặc quy ước", "context", ""),
+        ("Câu nguồn", "source", ""),
+        (incorrect, "incorrect", "is-error" if code != "UNCERTAIN" else ""),
+        (correct, "correct", "is-correction"),
+    ]
+    rows = []
+    for title, key, style in fields:
+        if key in example:
+            value = re.sub(
+                r"\*\*(.+?)\*\*",
+                lambda match, style=style: f'<mark class="{style}">{match[1]}</mark>',
+                escape(example[key]),
+            )
+            rows.append(f"<li><strong>{title}:</strong> {value}</li>")
+    distinction = label.get("distinction")
+    extra = f"<p>{escape(distinction)}</p>" if distinction else ""
+    return (
+        f"<{heading}>{escape(label['name_vi'])}</{heading}>"
+        f"<p>{escape(label['definition'])}</p>"
+        f'<ul class="guide-example">{"".join(rows)}</ul>'
+        f"{extra}{related_rules({code})}"
     )
-    return f"**{names[heading]}**. {instruction}" if heading in names else instruction
+
+
+def selection_guide(category, error_type, label):
+    if label:
+        return f'<div class="guide-copy">{label_guide(label)}</div>'
+    if category not in CATEGORIES:
+        return ""
+    group = CATEGORIES[category]
+    kinds = types_for(category)
+    kind = next((item for item in kinds if item["code"] == error_type), None)
+    entries = [kind] if kind else kinds
+    codes = {
+        item["code"]
+        for entry in entries
+        for item in entry.get("subcategories", [entry])
+    }
+    if not kind or len(kinds) == 1:
+        summary = f"<p><strong>{escape(group['name_vi'])}</strong>. {escape(group['summary'])}</p>"
+    else:
+        summary = ""
+    if kind:
+        summary += f"<p><strong>{escape(kind['name_vi'])}</strong>. {escape(kind['summary'])}</p>"
+    else:
+        codes.add(category)
+    return (
+        f'<div class="guide-copy">{summary}{related_rules(codes, collapsed=True)}</div>'
+    )
 
 
 def guide():
-    # Quy trình và mức độ dựa trên tài liệu nghiên cứu, mục 5.5.3–5.5.7.
-    sections = [
-        """
-**Quy trình**
-
-1. Đọc câu nguồn, bản dịch cần đánh giá và ngữ cảnh nếu có. Bỏ qua các biến thể tiếng Việt hợp lệ.
-2. Bôi đen từ hoặc cụm từ có lỗi trên bản dịch. Với lỗi bỏ sót, chọn đoạn gần vị trí thiếu nhất hoặc chọn toàn bộ bản dịch nếu không xác định được vị trí.
-3. Chọn **Nhóm lỗi (Category)** để xác định nhóm ngôn ngữ học, rồi chọn **Loại lỗi (Error Type)** trong nhóm đó. Chọn **Phân loại chi tiết (Subcategory)** nếu loại lỗi có nhãn con, sau đó chọn mức độ theo ảnh hưởng thực tế.
-4. Bấm **Thêm lỗi** cho từng lỗi độc lập. Muốn sửa một lỗi đã thêm, hãy xóa rồi thêm lại.
-5. Nếu không ghi nhận nhãn lỗi, hãy đánh dấu **Không có lỗi** trước khi bấm **Lưu đánh giá**. Bấm **Bỏ qua** để chuyển bản dịch mà không lưu.
-
-**Mức độ**
-
-- **Minor** — Ảnh hưởng hạn chế.
-- **Major** — Ảnh hưởng đáng kể đến nội dung hoặc khả năng sử dụng bản dịch.
-- **Critical** — Gây sai lệch nghiêm trọng hoặc phá vỡ mục đích giao tiếp chính.
-
-**Cách lưu đánh giá**
-
-- **Có lỗi** — Có ít nhất một nhãn lỗi xác định, kể cả **Lỗi ngoài bộ nhãn**.
-- **Không có lỗi** — Danh sách nhãn trống và đã đánh dấu ô **Không có lỗi**.
-- **Không chắc chắn** — Danh sách chỉ có nhãn **Chưa đủ căn cứ xác định lỗi**. Kết quả được lưu riêng.
-
-**Định nghĩa và ví dụ**
-""".strip()
-    ]
-    names = {code: category["name_vi"] for code, category in CATEGORIES.items()}
-    for category in CATEGORIES.values():
-        sections.append(f"**{category['name_vi']}**")
-        for error_type in category["types"]:
-            labels = error_type.get("subcategories")
-            if labels:
-                sections.append(f"*{error_type['name_vi']}*")
-            entries = []
-            for label in labels or [error_type]:
-                name = label["name_vi"]
-                names[label["code"]] = name
-                entries.append(
-                    f"- **{name}**. {label['definition']} Ví dụ {label['example']}"
+    choices = []
+    groups = []
+    for index, (category, group) in enumerate(CATEGORIES.items()):
+        name = escape(group["name_vi"])
+        choices.append(f'<option value="{category}">{name}</option>')
+        hidden = " hidden" if index else ""
+        groups.append(f'<section data-guide-category="{category}"{hidden}>')
+        groups.append(f"<p>{escape(group['summary'])}</p>")
+        groups.append(related_rules({category}))
+        for kind in group["types"]:
+            if children := kind.get("subcategories"):
+                groups.append(f"<section><h3>{escape(kind['name_vi'])}</h3>")
+                groups.append(f"<p>{escape(kind['summary'])}</p>")
+                groups.extend(
+                    f'<section class="guide-label">{label_guide(label)}</section>'
+                    for label in children
                 )
-            sections.append("\n".join(entries))
-    sections.append(
-        "**Phân biệt các nhãn dễ nhầm**\n\n"
-        + "\n".join(f"- {guide_rule(rule, names)}" for rule in TAXONOMY["rules"])
-    )
-    return "\n\n".join(sections)
+                groups.append("</section>")
+            else:
+                groups.append(
+                    f'<section class="guide-label">{label_guide(kind, "h3")}</section>'
+                )
+        groups.append("</section>")
+    return f"""
+    <dialog id="evaluation-guide" aria-labelledby="guide-title">
+        <header>
+            <h2 id="guide-title">Hướng dẫn đánh giá</h2>
+            <form method="dialog"><button autofocus>Đóng</button></form>
+        </header>
+        <div id="guide-content" class="guide-copy">
+            <div id="guide-tabs" role="tablist" aria-label="Nội dung hướng dẫn">
+                <button type="button" role="tab" id="guide-steps-tab" aria-selected="true"
+                        aria-controls="guide-steps">Cách đánh giá</button>
+                <button type="button" role="tab" id="guide-lookup-tab" aria-selected="false"
+                        aria-controls="guide-lookup" tabindex="-1">Tra cứu loại lỗi</button>
+            </div>
+            <div id="guide-steps" role="tabpanel" aria-labelledby="guide-steps-tab" tabindex="0">
+                <ol>
+                    <li>Đọc câu nguồn, bản dịch và ngữ cảnh nếu có.</li>
+                    <li>Bôi đen phần có lỗi trên bản dịch hoặc phần bị bỏ sót trên câu nguồn.</li>
+                    <li>Chọn nhóm lỗi, loại lỗi, phân loại chi tiết nếu có và mức độ nghiêm trọng.
+                        Nếu chỉ có một lựa chọn ở một cấp, hệ thống tự chọn cấp đó.</li>
+                    <li>Bấm <strong>Thêm lỗi</strong>. Lặp lại nếu phát hiện lỗi khác.</li>
+                    <li>Bấm <strong>Lưu đánh giá</strong> khi hoàn thành.</li>
+                </ol>
+                <h3>Mức độ nghiêm trọng</h3>
+                <ul>
+                    <li><strong>Minor</strong> — Lỗi nhỏ, ảnh hưởng hạn chế đến nội dung
+                        hoặc khả năng sử dụng bản dịch.</li>
+                    <li><strong>Major</strong> — Làm sai thông tin quan trọng hoặc ảnh hưởng đáng kể
+                        đến khả năng hiểu và sử dụng bản dịch.</li>
+                    <li><strong>Critical</strong> — Gây sai lệch nghiêm trọng ý nghĩa
+                        hoặc phá vỡ mục đích giao tiếp chính.</li>
+                </ul>
+                <h3>Nguyên tắc ghi lỗi</h3>
+                <ul>
+                    <li>Chọn một nhãn phù hợp nhất cho mỗi lỗi độc lập. Không đánh dấu thêm hậu quả
+                        của cùng một lỗi.</li>
+                    <li>Chọn mức độ theo ảnh hưởng thực tế trong tình huống đang xét.</li>
+                    <li>Chấp nhận các cách diễn đạt và biến thể vùng miền hợp lệ.</li>
+                    <li>Với lỗi bỏ sót, ưu tiên bôi đen phần thông tin bị thiếu trên câu nguồn.
+                        Có thể chọn vùng bản dịch gần vị trí thiếu nhất hoặc toàn bộ bản dịch
+                        nếu không xác định được vị trí.</li>
+                    <li>Chọn vùng câu nguồn cho <strong>Lỗi khác</strong> hoặc
+                        <strong>Không chắc chắn</strong> nếu cần dẫn phần nguồn liên quan.</li>
+                </ul>
+                <h3>Khi không chọn được tiêu chí thông thường</h3>
+                <ul>
+                    <li><strong>Không có lỗi</strong> — Đánh dấu ô này rồi lưu nếu bản dịch đạt yêu cầu.</li>
+                    <li><strong>Lỗi khác</strong> — Có lỗi rõ ràng nằm ngoài bộ tiêu chí. Chọn nhãn này,
+                        mô tả vấn đề và thêm lỗi như bình thường.</li>
+                    <li><strong>Không chắc chắn</strong> — Chưa đủ căn cứ để kết luận có lỗi gì.
+                        Thêm nhãn này vào danh sách. Nếu danh sách chỉ có nhãn này,
+                        kết quả được lưu ở trạng thái Không chắc chắn.</li>
+                    <li><strong>Bỏ qua</strong> — Chuyển sang bản dịch tiếp theo mà không lưu lượt đánh giá.</li>
+                </ul>
+            </div>
+            <div id="guide-lookup" role="tabpanel" aria-labelledby="guide-lookup-tab" hidden>
+                <label for="guide-category-select">Nhóm lỗi</label>
+                <select id="guide-category-select">{"".join(choices)}</select>
+                {"".join(groups)}
+            </div>
+        </div>
+    </dialog>
+    """
