@@ -6,6 +6,9 @@ requires-python = ">=3.12,<3.14"
 
 dependencies = [
     "gradio>=6,<7",
+    "jupyter>=1.1.1",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
     "psycopg[binary]>=3.2,<4",
     "python-dotenv>=1,<2",
 ]
