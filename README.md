@@ -2,7 +2,7 @@
 
 LQM-VI là bộ dữ liệu và công cụ đánh giá bản dịch Anh–Việt cho câu hướng dẫn từ Wikibooks và lời thoại từ DialogSum. Notebook chạy trên Kaggle để kiểm tra dữ liệu và sinh bản dịch. Website Gradio dùng PostgreSQL để phân phối bản dịch cho người chấm và lưu kết quả.
 
-Luồng dữ liệu: JSONL nguồn, tham chiếu và bản dịch → import vào PostgreSQL → chấm trên web → export lượt chấm thành JSONL.
+Luồng dữ liệu bắt đầu từ thu thập câu nguồn, kiểm tra ứng viên trên Kaggle và lấy mẫu. Các notebook dịch dùng tập đã chọn. Website nhập câu nguồn, tham chiếu và bản dịch vào PostgreSQL để chấm và xuất kết quả thành JSONL.
 
 ## Dữ liệu
 
@@ -23,6 +23,38 @@ Các số trên là số mẫu nguồn. Một mẫu có thể có nhiều bản 
 Git bỏ qua `data/`. Sau khi clone, cần đặt các tệp JSONL vào đúng thư mục trên máy hoặc môi trường chạy import. Web lấy bản dịch từ PostgreSQL sau khi import.
 
 Notebook [kiểm tra ứng viên](notebooks/01_data_validation.ipynb) dùng gói ứng viên trên Kaggle. Các notebook [dịch](notebooks/02_translation.ipynb), [dịch với ba model](notebooks/02_translation_3_models.ipynb) và [TranslateGemma](notebooks/03_translategemma.ipynb) dùng tập nguồn đã chọn. Xem [tài liệu thiết kế thực nghiệm](docs/data%20va%20thiet%20ke%20thuc%20nghiem.md) để biết cách xây dựng bộ dữ liệu và quy trình đánh giá.
+
+## Tạo tập dữ liệu nguồn
+
+### Thu thập và chuẩn bị pool
+
+Từ thư mục gốc, cài nhóm phụ thuộc `pipeline`. Chạy thử với một thư mục riêng và giới hạn tài liệu.
+
+```powershell
+uv sync --locked --extra pipeline
+uv run --locked --extra pipeline python scripts/collect.py --data-dir data/smoke --reports-dir reports/smoke --document-limit 12 --wiki-topics cycling home_repair gardening --wiki-per-book 8
+uv run --locked --extra pipeline python scripts/prepare.py --data-dir data/smoke --reports-dir reports/smoke
+```
+
+Để thu thập đầy đủ, chạy `collect.py` và `prepare.py` với cùng `--data-dir`, ví dụ `data/rebuild`, cùng `--reports-dir reports/rebuild` và bỏ các cờ giới hạn. `collect.py` lấy Wikibooks qua MediaWiki API và lấy DialogSum từ commit cố định. `prepare.py` chuẩn hóa câu, chọn ngữ cảnh có sẵn từ DialogSum, loại trùng và tính nhóm độ dài, tần suất từ. Các script có `--help` để xem tham số.
+
+### Kiểm tra trên Kaggle
+
+1. Đưa tám tệp trong `<data-dir>/candidates/kaggle_dataset/` vào cùng cấp trong một Kaggle Dataset riêng tư. Gói gồm `candidates.jsonl`, `documents.jsonl`, `pool_manifest.json`, `o200k_base.tiktoken`, `pipeline.py`, `reporting.py`, `validation.py` và `kaggle_runner.py`.
+2. Mở [notebook kiểm tra ứng viên](notebooks/01_data_validation.ipynb), chọn GPU và gắn pool, bundle runtime vLLM `0.26.0` và model `danielhanchen/gpt-oss-120b` bản Transformers Default v1. Đặt `POOL_DIR` vào thư mục chứa trực tiếp `pool_manifest.json` và đặt `RUNTIME_BUNDLE` vào đúng tệp `.bundle` đã gắn. Runtime lịch sử dùng Python 3.13 và PyTorch 2.11.0+cu130. Khi cần dựng lại, chạy `powershell -File scripts/build_kaggle_runtime.ps1` trên máy local rồi gắn bundle do script tạo. Script tải các wheel Linux dung lượng lớn.
+3. Đặt `MAX_BATCHES = 1` để chạy thử một batch trước khi chuyển sang `None`. Khi tiếp tục ở phiên mới, giữ nguyên pool và cấu hình inference, rồi đặt `RESUME_DIR` vào thư mục output trước có `validation_config.json` và `checkpoint/`.
+
+### Lấy mẫu và lưu phiên bản
+
+Tải `validated_candidates.jsonl`, `rejected_candidates.jsonl`, `validation_config.json` và `validation_status.json` từ `/kaggle/working` vào thư mục kết quả local, ví dụ `data/rebuild/validated`. Dùng cùng `--data-dir` đã dùng lúc chuẩn bị pool.
+
+```powershell
+uv run --locked --extra pipeline python scripts/sample.py --data-dir data/rebuild --reports-dir reports/rebuild --validated-dir data/rebuild/validated --version v1
+```
+
+Script chọn theo nhóm độ dài và tần suất từ, lấy tối đa một mẫu từ mỗi tài liệu, ghi rõ trường hợp điều chỉnh quota và cố định phiên bản khi đủ mẫu. Đầu ra lịch sử của script gồm 160 Natural, 10 Development và 40 Reserve. Tập v2 hiện có trong `data/dataset/` đã bỏ Development và dùng ba trường `id`, `source`, `context`. Metadata và checksum của v2 nằm trong `data/raw/manifest.json`.
+
+Chạy kiểm thử pipeline bằng `uv run --locked --extra pipeline python -m unittest discover -s tests -p test_pipeline.py -v`. Khi cần tải checkpoint EnViT5 cho notebook dịch, dùng [script tải EnViT5](scripts/download_envit5.ps1).
 
 ## Website đánh giá bản dịch
 
