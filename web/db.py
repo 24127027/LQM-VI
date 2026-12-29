@@ -45,6 +45,9 @@ CREATE TABLE IF NOT EXISTS evaluations (
 );
 
 CREATE INDEX IF NOT EXISTS evaluations_translation_idx ON evaluations (translation_id);
+
+ALTER TABLE evaluators ADD COLUMN IF NOT EXISTS is_llm boolean NOT NULL DEFAULT false;
+ALTER TABLE translations ADD COLUMN IF NOT EXISTS human_review_followup boolean NOT NULL DEFAULT false;
 """
 
 
@@ -87,11 +90,13 @@ def random_translation(evaluator_id, current_id):
             """
             SELECT t.id, t.model, t.source, t.context, t.reference, t.translation
             FROM translations t
+            JOIN evaluators reviewer ON reviewer.id = %s
             WHERE NOT EXISTS (
                 SELECT 1 FROM evaluations e
-                WHERE e.evaluator_id = %s AND e.translation_id = t.id
+                WHERE e.evaluator_id = reviewer.id AND e.translation_id = t.id
             )
-            AND (SELECT count(*) FROM evaluations e WHERE e.translation_id = t.id) < %s
+            AND (SELECT count(*) FROM evaluations e WHERE e.translation_id = t.id)
+                < %s + (t.human_review_followup AND NOT reviewer.is_llm)::int
             ORDER BY t.id IS NOT DISTINCT FROM %s::uuid, random()
             LIMIT 1
             """,
@@ -103,8 +108,15 @@ def save_evaluation(evaluator_id, translation_id, status, errors, duration):
     with connect() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
         row = conn.execute(
-            "SELECT source, translation FROM translations WHERE id = %s FOR UPDATE",
-            (translation_id,),
+            """
+            SELECT t.source, t.translation,
+                   t.human_review_followup AND NOT reviewer.is_llm AS extra_slot
+            FROM translations t
+            JOIN evaluators reviewer ON reviewer.id = %s
+            WHERE t.id = %s
+            FOR UPDATE OF t
+            """,
+            (evaluator_id, translation_id),
         ).fetchone()
         if row is None:
             return "Bản dịch không còn khả dụng."
@@ -118,8 +130,8 @@ def save_evaluation(evaluator_id, translation_id, status, errors, duration):
         ).fetchone()
         if counts["already_saved"]:
             return "Bạn đã đánh giá bản dịch này."
-        if counts["total"] >= MAX_EVALUATIONS:
-            return "Bản dịch vừa đủ ba lượt đánh giá."
+        if counts["total"] >= MAX_EVALUATIONS + row["extra_slot"]:
+            return "Bản dịch vừa đủ lượt đánh giá."
         validate_evaluation(status, errors, row)
         conn.execute(
             """
